@@ -30,8 +30,10 @@ export default {
         'rb-gradient': 'linear-gradient(135deg, var(--rb-primary), var(--rb-accent))',
       },
       boxShadow: {
-        neon: '0 0 24px rgba(var(--rb-primary-rgb), 0.30)',
-        neonSoft: '0 0 14px rgba(var(--rb-primary-rgb), 0.18)',
+        // Historically neon glows — the drugcreator design language uses
+        // plain soft drop shadows, so these are now subtle and colorless.
+        neon: '0 2px 8px rgba(0, 0, 0, 0.35)',
+        neonSoft: '0 1px 4px rgba(0, 0, 0, 0.3)',
         panel: '0 20px 60px rgba(0, 0, 0, 0.65)',
       },
       keyframes: {

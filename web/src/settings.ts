@@ -28,7 +28,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     label: 'Silver Mono',
     swatch: '#ffffff',
     colors: {
-      primary: '#ffffff', primaryHover: '#e6e6e6', accent: '#909296',
+      primary: '#ffffff', primaryHover: '#e6e6e6', accent: '#e9e9ec',
       onPrimary: '#000000',
       bg: '#141517', surface: '#1a1b1e', surfaceAlt: '#25262b',
       border: '#373a40', text: '#c1c2c5', textMuted: '#909296',
@@ -179,7 +179,7 @@ const DEFAULTS: UISettings = {
 // Baseline pushed by Lua via the setTheme message. Settings overlay on top.
 // Starts as the same defaults the CSS uses so a no-Lua preview renders.
 let serverColors: Record<string, string> = {
-  primary: '#ffffff', primaryHover: '#e6e6e6', accent: '#909296',
+  primary: '#ffffff', primaryHover: '#e6e6e6', accent: '#e9e9ec',
   onPrimary: '#000000',
   bg: '#141517', surface: '#1a1b1e', surfaceAlt: '#25262b',
   border: '#373a40', text: '#c1c2c5', textMuted: '#909296',

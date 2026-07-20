@@ -18,7 +18,9 @@
 
   --rb-primary: #ffffff;
   --rb-primary-hover: #e6e6e6;
-  --rb-accent: #909296;
+  /* Near-white so the "gradient" on filled buttons renders as drugcreator's
+     flat white button rather than a visible white→gray ramp. */
+  --rb-accent: #e9e9ec;
   --rb-on-primary: #000000;
 
   --rb-bg: #141517;
@@ -34,7 +36,7 @@
 
   --rb-primary-rgb: 255, 255, 255;
   --rb-primary-hover-rgb: 230, 230, 230;
-  --rb-accent-rgb: 144, 146, 150;
+  --rb-accent-rgb: 233, 233, 236;
   --rb-bg-rgb: 20, 21, 23;
   --rb-surface-rgb: 26, 27, 30;
   --rb-surface-alt-rgb: 37, 38, 43;
@@ -45,7 +47,7 @@
   --rb-warning-rgb: 245, 158, 11;
   --rb-danger-rgb: 239, 68, 68;
 
-  --rb-panel: rgba(var(--rb-bg-rgb), 0.6);
+  --rb-panel: rgb(var(--rb-bg-rgb));
 
   --rb-ui-scale: 1;
   --rb-auto-scale: 1;
@@ -84,40 +86,38 @@ textarea:focus {
    Panels & cards
    ========================================================================== */
 
-/* Main window chrome. Solid dark surface with a hairline border and a deep
-   soft shadow — the drugcreator panel look, minus glassmorphism blur (a
-   whisper of translucency keeps the game world readable behind it). */
+/* Main window chrome — the drugcreator panel look: a SOLID Mantine-dark
+   surface (#1a1b1e) with a hairline border and one deep soft shadow. No
+   translucency, no blur — the game world stays crisp around the panel. */
 .rb-glass {
-  background: rgba(var(--rb-bg-rgb), 0.94);
-  border: 1px solid rgba(var(--rb-border-rgb), 0.9);
+  background: rgb(var(--rb-surface-rgb));
+  border: 1px solid rgb(var(--rb-border-rgb));
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
-/* Secondary surface — section cards, stat tiles, list rows. */
+/* Secondary surface — section cards, stat tiles, list rows. Solid #25262b. */
 .rb-glass-soft {
-  background: rgba(var(--rb-surface-alt-rgb), 0.6);
-  border: 1px solid rgba(var(--rb-border-rgb), 0.55);
+  background: rgb(var(--rb-surface-alt-rgb));
+  border: 1px solid rgb(var(--rb-border-rgb));
 }
 
 /* Interactive card — like soft, plus a hover lift. */
 .rb-glass-card {
-  background: rgba(var(--rb-surface-alt-rgb), 0.6);
-  border: 1px solid rgba(var(--rb-border-rgb), 0.55);
+  background: rgb(var(--rb-surface-alt-rgb));
+  border: 1px solid rgb(var(--rb-border-rgb));
   transition: background-color 0.15s ease, border-color 0.15s ease;
   cursor: pointer;
 }
 .rb-glass-card:hover {
-  background: rgba(var(--rb-surface-alt-rgb), 0.95);
+  background: rgba(var(--rb-border-rgb), 0.55);
   border-color: rgba(var(--rb-primary-rgb), 0.35);
 }
 
-/* Full-screen dialog backdrop. */
+/* Dialog wrapper. Drugcreator does NOT dim or blur the game behind its
+   panels — this is layout-only (centering + click-catching), fully
+   transparent. */
 .rb-modal-bg {
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: transparent;
 }
 
 /* ==========================================================================
@@ -170,11 +170,16 @@ textarea:focus {
   color: rgb(var(--rb-danger-rgb));
 }
 
-/* Label colour on the filled/primary gradient. Components historically pair
-   `bg-rb-gradient` with `text-white`; on light accents (the silver default)
-   that would vanish, so the on-primary variable wins. */
+/* Label colour on filled/primary surfaces. Components historically pair
+   `bg-rb-gradient` / `bg-rb-primary` with `text-white`; on the white accent
+   that text would vanish, so the on-primary variable wins — including for
+   descendants (checkbox check icons and the like). */
 .bg-rb-gradient,
-.bg-rb-gradient.text-white {
+.bg-rb-gradient.text-white,
+.bg-rb-gradient .text-white,
+.bg-rb-primary.text-white,
+.bg-rb-primary .text-white,
+.bg-rb-primary\/80 {
   color: var(--rb-on-primary, #ffffff) !important;
 }
 
@@ -186,7 +191,7 @@ textarea:focus {
 .rb-input-sm,
 .rb-recipe-input {
   width: 100%;
-  background: rgba(var(--rb-bg-rgb), 0.65);
+  background: rgb(var(--rb-bg-rgb));
   border: 1px solid rgb(var(--rb-border-rgb));
   border-radius: 8px;
   color: rgb(var(--rb-text-rgb));
@@ -250,9 +255,11 @@ select.rb-input-sm option {
    Text & scroll
    ========================================================================== */
 
-/* Subtle accent glow on headline numbers/titles. */
+/* Headline numbers/titles. The old theme put a neon glow here — the
+   drugcreator design language uses plain crisp text, so this is now a
+   no-op kept only because components still reference the class. */
 .rb-glow-text {
-  text-shadow: 0 0 14px rgba(var(--rb-primary-rgb), 0.28);
+  text-shadow: none;
 }
 
 .rb-scroll::-webkit-scrollbar {
