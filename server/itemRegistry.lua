@@ -27,6 +27,18 @@ end
 -- Boot-time seed from install/items.lua.
 -- --------------------------------------------------------------------------
 
+-- --------------------------------------------------------------------------
+-- Membership cache. Declared ABOVE the seed thread so the closures below
+-- capture the local (referencing it earlier would silently resolve to a nil
+-- global — Lua locals only exist after their declaration point).
+-- --------------------------------------------------------------------------
+
+local allowedSet = nil
+
+local function invalidateCache()
+    allowedSet = nil
+end
+
 -- Load install/items.lua without going through ox_lib's require — a plain
 -- LoadResourceFile + load() has no module-path resolution to trip over and
 -- surfaces the real error message when the file itself is broken.
@@ -89,15 +101,9 @@ end)
 -- --------------------------------------------------------------------------
 -- Fast membership check — used by recipe validation (Utils.reformatRecipe,
 -- prep-recipe ingredient parsing) so the curated list is enforced server-
--- side, not just in the picker UI. Cached; invalidated on every registry
--- mutation and refreshed lazily.
+-- side, not just in the picker UI. Cached (see the declarations up top);
+-- invalidated on every registry mutation and refreshed lazily.
 -- --------------------------------------------------------------------------
-
-local allowedSet = nil
-
-local function invalidateCache()
-    allowedSet = nil
-end
 
 -- Global on purpose: called from modules/utils/server.lua and server/setup.lua.
 function IsAllowedBusinessItem(name)
