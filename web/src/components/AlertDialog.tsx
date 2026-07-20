@@ -1,88 +1,64 @@
-import { useCallback, useEffect } from 'react';
-import { HiOutlineExclamationTriangle, HiCheck, HiOutlineXMark } from 'react-icons/hi2';
+// ox_lib alertDialog replacement — Lua yields until alertConfirm/alertCancel.
+
+import { useEffect } from 'react';
 import { fetchNui } from '../bridge';
-import { useFadeIn } from '../hooks';
-import { useSettings } from '../settings';
+import { Icon, OutlineButton, PrimaryButton } from '../controls';
 import type { AlertPayload } from '../types';
 
-interface Props {
+export default function AlertDialog({
+  payload,
+  visible,
+  onClose,
+}: {
   payload: AlertPayload;
   visible: boolean;
   onClose: () => void;
-}
-
-export default function AlertDialog({ payload, visible, onClose }: Props) {
-  const [settings] = useSettings();
-  const mountedIn = useFadeIn();
-  const cancel = useCallback(() => {
-    onClose();
-    fetchNui('alertCancel', {});
-  }, [onClose]);
-
-  const confirm = useCallback(() => {
-    onClose();
-    fetchNui('alertConfirm', {});
-  }, [onClose]);
-
+}) {
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Enter') confirm();
+    function onEscape() {
+      onClose();
+      fetchNui('alertCancel', {});
     }
-    function onCancelEvent() { cancel(); }
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('rb-alert-cancel', onCancelEvent);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('rb-alert-cancel', onCancelEvent);
-    };
-  }, [confirm, cancel]);
+    window.addEventListener('nex-alert-cancel', onEscape);
+    return () => window.removeEventListener('nex-alert-cancel', onEscape);
+  }, [onClose]);
 
-  const centered = payload.centered !== false;
-
-  const fadeOn = settings.animations ? (mountedIn && visible) : true;
   return (
     <div
-      className="absolute inset-0 grid place-items-center rb-modal-bg pointer-events-auto z-50"
-      style={{
-        opacity: fadeOn ? 1 : 0,
-        transition: settings.animations ? 'opacity 200ms ease-out' : 'none',
-      }}
+      className="absolute inset-0 grid place-items-center pointer-events-none"
+      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
-      <div className="w-[420px] max-w-[90vw] rb-glass rounded-2xl overflow-hidden">
-        <div className="relative px-6 pt-6 pb-2">
-          <div className="absolute inset-x-0 -top-px h-px bg-rb-gradient" />
-          <div className={`${centered ? 'text-center' : ''}`}>
-            <div className="inline-grid place-items-center w-12 h-12 rounded-full bg-rb-primary/15 border border-rb-primary/40 shadow-neonSoft animate-rb-pulse mb-3">
-              <HiOutlineExclamationTriangle size={22} className="text-rb-primary" />
+      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[400px] max-w-[90vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
+        <div className="px-5 pt-4 pb-3">
+          <div className="text-[15px] font-semibold text-white">{payload.header}</div>
+          {payload.content ? (
+            <div className={`mt-2 text-[13px] text-[#909296] leading-relaxed whitespace-pre-line ${payload.centered ? 'text-center' : ''}`}>
+              {payload.content}
             </div>
-            <div className="text-xl font-bold text-rb-text rb-glow-text">
-              {payload.header}
-            </div>
-            {payload.content && (
-              <div className="mt-2 text-sm text-rb-textMuted leading-relaxed whitespace-pre-wrap">
-                {payload.content}
-              </div>
-            )}
-          </div>
+          ) : null}
         </div>
-
-        <div className="px-5 pb-5 pt-4 flex items-center gap-2 justify-end">
-          {payload.cancel && (
-            <button
-              onClick={cancel}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-rb-textMuted hover:text-rb-text bg-rb-surfaceAlt hover:bg-rb-surface transition-colors inline-flex items-center gap-2"
+        <div className="px-4 py-3 bg-[#141517] border-t border-[#2c2e33] flex items-center justify-end gap-2">
+          {payload.cancel !== false && (
+            <OutlineButton
+              muted
+              small
+              onClick={() => {
+                onClose();
+                fetchNui('alertCancel', {});
+              }}
             >
-              <HiOutlineXMark size={16} />
-              {payload.cancelLabel || 'Cancel'}
-            </button>
+              {payload.cancelLabel ?? 'Cancel'}
+            </OutlineButton>
           )}
-          <button
-            onClick={confirm}
-            className="px-4 py-2 rounded-lg text-sm font-semibold bg-rb-gradient text-white shadow-neonSoft hover:shadow-neon transition-shadow inline-flex items-center gap-2"
+          <PrimaryButton
+            small
+            onClick={() => {
+              onClose();
+              fetchNui('alertConfirm', {});
+            }}
           >
-            <HiCheck size={16} />
-            {payload.confirmLabel || 'Confirm'}
-          </button>
+            <Icon name="check" className="w-3.5 h-3.5" /> {payload.confirmLabel ?? 'Confirm'}
+          </PrimaryButton>
         </div>
       </div>
     </div>

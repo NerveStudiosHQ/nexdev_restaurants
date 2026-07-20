@@ -246,6 +246,8 @@ export interface DashboardPayload {
   points: SetupPoint[];
   gizmoAvailable: boolean;
   shop: OfflineShopState | null;
+  // Tri-state offline-shop badge, mirrored from the Lua payload.
+  shopStatus?: 'none' | 'disabled' | 'broken' | 'live';
   stats: DashboardStats;
   history: DashboardHistory;
 }

@@ -1,413 +1,168 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { HiOutlineXMark, HiCheck, HiChevronDown } from 'react-icons/hi2';
+// ox_lib inputDialog replacement. Lua yields on a promise until React fires
+// inputSubmit { values } (array ordered like the fields, 1-based on the Lua
+// side) or inputCancel. Supported field types: input, number, checkbox,
+// select, multi-select — the set the script actually uses.
+
+import { useEffect, useState } from 'react';
 import { fetchNui } from '../bridge';
-import { useFadeIn } from '../hooks';
-import { useSettings } from '../settings';
+import { Icon, NumberField, PrimaryButton, OutlineButton, SelectField, TextField, Toggle } from '../controls';
 import type { InputField, InputPayload } from '../types';
 
-interface Props {
+function initialValue(f: InputField): any {
+  switch (f.type) {
+    case 'checkbox':
+      return f.checked ?? f.default ?? false;
+    case 'number':
+      return f.default ?? f.min ?? 0;
+    case 'select':
+      return f.default ?? '';
+    case 'multi-select':
+      return Array.isArray(f.default) ? f.default : [];
+    default:
+      return f.default ?? '';
+  }
+}
+
+export default function InputDialog({
+  payload,
+  visible,
+  onClose,
+}: {
   payload: InputPayload;
   visible: boolean;
   onClose: () => void;
-}
+}) {
+  const [values, setValues] = useState<any[]>(() => payload.fields.map(initialValue));
 
-// Convert raw field state -> the value Lua expects in the returned array.
-function packValue(field: InputField, raw: unknown): any {
-  switch (field.type) {
-    case 'number': {
-      if (raw === '' || raw == null) return null;
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : null;
-    }
-    case 'checkbox':
-      return !!raw;
-    case 'multi-select':
-      return Array.isArray(raw) ? raw : [];
-    case 'select':
-    case 'input':
-    default:
-      return raw == null ? '' : raw;
-  }
-}
-
-function fieldDefault(field: InputField): any {
-  if (field.type === 'checkbox') return !!field.checked || !!field.default;
-  if (field.type === 'multi-select') {
-    if (Array.isArray(field.default)) return field.default;
-    return [];
-  }
-  if (field.type === 'select') {
-    return field.default != null ? field.default : (field.options?.[0]?.value ?? '');
-  }
-  return field.default != null ? field.default : '';
-}
-
-function isFieldFilled(field: InputField, value: unknown): boolean {
-  if (field.type === 'checkbox') return true; // checkboxes are always "filled"
-  if (field.type === 'multi-select') return Array.isArray(value) && value.length > 0;
-  if (field.type === 'number') return value !== '' && value != null && Number.isFinite(Number(value));
-  return value != null && String(value).trim().length > 0;
-}
-
-export default function InputDialog({ payload, visible, onClose }: Props) {
-  const [settings] = useSettings();
-  const mountedIn = useFadeIn();
-  const [values, setValues] = useState<Record<number, any>>(() => {
-    const seed: Record<number, any> = {};
-    payload.fields.forEach((f, i) => { seed[i] = fieldDefault(f); });
-    return seed;
-  });
-
-  // Reset when a new dialog opens.
   useEffect(() => {
-    const seed: Record<number, any> = {};
-    payload.fields.forEach((f, i) => { seed[i] = fieldDefault(f); });
-    setValues(seed);
+    setValues(payload.fields.map(initialValue));
   }, [payload]);
 
-  const cancel = useCallback(() => {
-    onClose();
-    fetchNui('inputCancel', {});
+  useEffect(() => {
+    function onEscape() {
+      onClose();
+      fetchNui('inputCancel', {});
+    }
+    window.addEventListener('nex-input-cancel', onEscape);
+    return () => window.removeEventListener('nex-input-cancel', onEscape);
   }, [onClose]);
 
-  const valid = useMemo(() => {
-    return payload.fields.every((f, i) => !f.required || isFieldFilled(f, values[i]));
-  }, [payload, values]);
+  const missingRequired = payload.fields.some((f, i) => {
+    if (!f.required) return false;
+    const v = values[i];
+    if (f.type === 'checkbox') return false;
+    if (f.type === 'multi-select') return !Array.isArray(v) || v.length === 0;
+    return v === '' || v === null || v === undefined;
+  });
 
-  const submit = useCallback(() => {
-    if (!valid) return;
-    const arr = payload.fields.map((f, i) => packValue(f, values[i]));
-    fetchNui('inputSubmit', { values: arr });
-    onClose();
-  }, [payload, values, valid, onClose]);
-
-  useEffect(() => {
-    function onCancelEvent() { cancel(); }
-    window.addEventListener('rb-input-cancel', onCancelEvent);
-    return () => window.removeEventListener('rb-input-cancel', onCancelEvent);
-  }, [cancel]);
-
-  const fadeOn = settings.animations ? (mountedIn && visible) : true;
-  return (
-    <div
-      className="absolute inset-0 grid place-items-center rb-modal-bg pointer-events-auto z-40"
-      style={{
-        opacity: fadeOn ? 1 : 0,
-        transition: settings.animations ? 'opacity 200ms ease-out' : 'none',
-      }}
-    >
-      <div className="w-[460px] max-w-[92vw] rb-glass rounded-2xl overflow-hidden">
-        {/* Header */}
-        <div className="relative px-5 py-4 border-b border-rb-border/70 bg-rb-panel">
-          <div className="absolute inset-x-0 -top-px h-px bg-rb-gradient" />
-          <div className="flex items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="text-[10px] tracking-[0.2em] text-rb-textMuted/80 font-semibold">
-                Input
-              </div>
-              <div className="text-lg font-semibold text-rb-text rb-glow-text truncate">
-                {payload.title}
-              </div>
-            </div>
-            <button
-              onClick={cancel}
-              className="grid place-items-center w-8 h-8 rounded-lg bg-rb-surfaceAlt hover:bg-rb-danger/20 text-rb-textMuted hover:text-rb-danger transition-colors"
-            >
-              <HiOutlineXMark size={18} />
-            </button>
-          </div>
-        </div>
-
-        {/* Fields */}
-        <form
-          onSubmit={(e) => { e.preventDefault(); submit(); }}
-          className="rb-scroll max-h-[65vh] overflow-y-auto p-4 space-y-3"
-        >
-          {payload.fields.map((field, idx) => (
-            <FieldRow
-              key={idx}
-              field={field}
-              value={values[idx]}
-              onChange={(v) => setValues((prev) => ({ ...prev, [idx]: v }))}
-            />
-          ))}
-          {/* Submit by Enter (form submit) */}
-          <button type="submit" className="hidden" aria-hidden />
-        </form>
-
-        {/* Footer */}
-        <div className="px-4 py-3 border-t border-rb-border/70 bg-rb-surface/80 flex items-center justify-end gap-2">
-          <button
-            onClick={cancel}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-rb-textMuted hover:text-rb-text transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={submit}
-            disabled={!valid}
-            className={[
-              'px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2',
-              'transition-all duration-150',
-              valid
-                ? 'bg-rb-gradient text-white shadow-neonSoft hover:shadow-neon'
-                : 'bg-rb-surfaceAlt text-rb-textMuted cursor-not-allowed',
-            ].join(' ')}
-          >
-            <HiCheck size={16} />
-            Confirm
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Individual field renderers
-
-function Label({ field }: { field: InputField }) {
-  return (
-    <div className="flex items-baseline justify-between mb-1">
-      <label className="text-[12px] tracking-wide font-semibold text-rb-textMuted">
-        {field.label}
-        {field.required && <span className="text-rb-danger ml-1">*</span>}
-      </label>
-      {(field.min != null || field.max != null) && field.type === 'number' && (
-        <span className="text-[10px] text-rb-textMuted/70">
-          {field.min ?? '–'} … {field.max ?? '–'}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function FieldRow({
-  field,
-  value,
-  onChange,
-}: {
-  field: InputField;
-  value: any;
-  onChange: (v: any) => void;
-}) {
-  return (
-    <div>
-      <Label field={field} />
-      {field.type === 'input' && (
-        <input
-          type="text"
-          value={value ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={field.placeholder}
-          required={field.required}
-          className="w-full px-3 py-2 rounded-lg bg-rb-surfaceAlt border border-rb-border focus:border-rb-primary focus:outline-none focus:shadow-neonSoft transition-shadow text-sm text-rb-text placeholder:text-rb-textMuted/50"
-        />
-      )}
-
-      {field.type === 'number' && (
-        <input
-          type="number"
-          value={value ?? ''}
-          onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
-          placeholder={field.placeholder}
-          min={field.min}
-          max={field.max}
-          step="any"
-          className="w-full px-3 py-2 rounded-lg bg-rb-surfaceAlt border border-rb-border focus:border-rb-primary focus:outline-none focus:shadow-neonSoft transition-shadow text-sm text-rb-text placeholder:text-rb-textMuted/50"
-        />
-      )}
-
-      {field.type === 'select' && (
-        <SelectField field={field} value={value} onChange={onChange} />
-      )}
-
-      {field.type === 'multi-select' && (
-        <MultiSelectField field={field} value={value} onChange={onChange} />
-      )}
-
-      {field.type === 'checkbox' && (
-        <button
-          type="button"
-          onClick={() => onChange(!value)}
-          className={[
-            'inline-flex items-center gap-2 px-3 py-2 rounded-lg border transition-all duration-150',
-            value
-              ? 'bg-rb-primary/15 border-rb-primary/60 shadow-neonSoft text-rb-text'
-              : 'bg-rb-surfaceAlt border-rb-border text-rb-textMuted hover:text-rb-text',
-          ].join(' ')}
-        >
-          <div className={[
-            'w-4 h-4 rounded grid place-items-center border',
-            value
-              ? 'bg-rb-primary border-rb-primary'
-              : 'bg-transparent border-rb-textMuted/60',
-          ].join(' ')}>
-            {value && <HiCheck size={12} className="text-white" />}
-          </div>
-          <span className="text-sm">{value ? 'Yes' : 'No'}</span>
-        </button>
-      )}
-
-      {field.description && (
-        <div className="text-[11px] text-rb-textMuted/80 mt-1.5">{field.description}</div>
-      )}
-    </div>
-  );
-}
-
-// SelectField renders the dropdown panel via a portal anchored off the
-// trigger button's bounding rect. The InputDialog's scrollable form clips
-// any normal `position: absolute` child, so before this fix the dropdown
-// either got hidden behind the dialog footer or required scrolling inside
-// the form to reach. Portaling to <body> + position: fixed bypasses all
-// parent overflow contexts; we re-measure on scroll/resize and flip above
-// the trigger if there isn't room below it.
-function SelectField({ field, value, onChange }: { field: InputField; value: any; onChange: (v: any) => void }) {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number; flipUp: boolean } | null>(null);
-
-  const options = field.options ?? [];
-  const current = options.find((o) => String(o.value) === String(value));
-
-  const PANEL_MAX_H = 224; // matches max-h-56
-
-  const measure = useCallback(() => {
-    const btn = btnRef.current;
-    if (!btn) return;
-    const r = btn.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - r.bottom;
-    const flipUp = spaceBelow < PANEL_MAX_H + 16 && r.top > spaceBelow;
-    setRect({
-      top: flipUp ? r.top - 4 : r.bottom + 4,
-      left: r.left,
-      width: r.width,
-      flipUp,
+  function set(i: number, v: any) {
+    setValues((prev) => {
+      const next = prev.slice();
+      next[i] = v;
+      return next;
     });
-  }, []);
+  }
 
-  // Position the panel when it opens, and keep it pinned to the trigger if
-  // the window resizes or anything scrolls underneath the dialog.
-  useLayoutEffect(() => {
-    if (!open) return;
-    measure();
-    const onScroll = () => measure();
-    const onResize = () => measure();
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [open, measure]);
+  function submit() {
+    if (missingRequired) return;
+    onClose();
+    fetchNui('inputSubmit', { values });
+  }
 
-  // Click-outside closes the dropdown. Bound to capture so it fires before
-  // any button onClick swallows the event.
-  useEffect(() => {
-    if (!open) return;
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node;
-      if (panelRef.current?.contains(t)) return;
-      if (btnRef.current?.contains(t)) return;
-      setOpen(false);
-    }
-    window.addEventListener('mousedown', onDown, true);
-    return () => window.removeEventListener('mousedown', onDown, true);
-  }, [open]);
-
-  return (
-    <div className="relative">
-      <button
-        ref={btnRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full px-3 py-2 rounded-lg bg-rb-surfaceAlt border border-rb-border focus:border-rb-primary focus:outline-none transition-colors text-sm text-rb-text flex items-center justify-between gap-2"
-      >
-        <span className={current ? '' : 'text-rb-textMuted/60'}>
-          {current?.label ?? 'Select…'}
-        </span>
-        <HiChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && rect && createPortal(
-        <div
-          ref={panelRef}
-          className="rb-scroll overflow-y-auto rounded-lg bg-rb-surface border border-rb-border shadow-panel"
-          style={{
-            position: 'fixed',
-            top: rect.flipUp ? undefined : rect.top,
-            bottom: rect.flipUp ? window.innerHeight - rect.top : undefined,
-            left: rect.left,
-            width: rect.width,
-            maxHeight: PANEL_MAX_H,
-            zIndex: 100,
-          }}
-        >
-          {options.map((o, i) => {
-            const active = String(o.value) === String(value);
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => { onChange(o.value); setOpen(false); }}
-                className={[
-                  'w-full text-left px-3 py-2 text-sm transition-colors',
-                  active
-                    ? 'bg-rb-primary/20 text-rb-text'
-                    : 'text-rb-textMuted hover:text-rb-text hover:bg-rb-surfaceAlt',
-                ].join(' ')}
-              >
-                {o.label}
-              </button>
-            );
-          })}
-          {options.length === 0 && (
-            <div className="px-3 py-2 text-sm text-rb-textMuted">No options</div>
-          )}
-        </div>,
-        document.body,
-      )}
-    </div>
-  );
-}
-
-function MultiSelectField({ field, value, onChange }: { field: InputField; value: any; onChange: (v: any) => void }) {
-  const options = field.options ?? [];
-  const selected: any[] = Array.isArray(value) ? value : [];
-
-  function toggle(v: any) {
-    if (selected.some((s) => String(s) === String(v))) {
-      onChange(selected.filter((s) => String(s) !== String(v)));
-    } else {
-      onChange([...selected, v]);
-    }
+  function cancel() {
+    onClose();
+    fetchNui('inputCancel', {});
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {options.map((o, i) => {
-        const active = selected.some((s) => String(s) === String(o.value));
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => toggle(o.value)}
-            className={[
-              'px-2.5 py-1.5 rounded-md text-xs font-medium border transition-all duration-150',
-              active
-                ? 'bg-rb-primary/20 border-rb-primary/60 text-rb-text shadow-neonSoft'
-                : 'bg-rb-surfaceAlt border-rb-border text-rb-textMuted hover:text-rb-text',
-            ].join(' ')}
+    <div
+      className="absolute inset-0 grid place-items-center pointer-events-none"
+      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
+    >
+      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[440px] max-w-[92vw] max-h-[84vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}>
+        <div className="h-[50px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center shrink-0">
+          <span className="flex-1 text-[14px] font-semibold text-white truncate">{payload.title}</span>
+          <div
+            onClick={cancel}
+            className="grid place-items-center w-8 h-8 rounded-[8px] text-[#909296] hover:text-white hover:bg-[#2c2e33] cursor-pointer"
           >
-            {o.label}
-          </button>
-        );
-      })}
-      {options.length === 0 && (
-        <div className="text-xs text-rb-textMuted">No options</div>
-      )}
+            <Icon name="close" />
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+          {payload.fields.map((f, i) => (
+            <label key={i} className="block">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[13px] font-medium text-[#c1c2c5]">
+                  {f.label}
+                  {f.required ? <span className="text-red-400"> *</span> : null}
+                </span>
+                {f.type === 'checkbox' && (
+                  <Toggle checked={!!values[i]} onChange={(v) => set(i, v)} />
+                )}
+              </div>
+              {f.description ? (
+                <div className="text-[11.5px] text-[#909296] -mt-1 mb-1.5">{f.description}</div>
+              ) : null}
+
+              {f.type === 'input' && (
+                <TextField value={values[i]} onChange={(v) => set(i, v)} placeholder={f.placeholder} className="w-full" />
+              )}
+              {f.type === 'number' && (
+                <NumberField value={values[i]} onChange={(v) => set(i, v)} min={f.min} max={f.max} className="w-full" />
+              )}
+              {f.type === 'select' && (
+                <SelectField value={values[i]} onChange={(v) => set(i, v)} className="w-full">
+                  <option value="" disabled>
+                    {f.placeholder ?? 'Select…'}
+                  </option>
+                  {(f.options ?? []).map((o) => (
+                    <option key={String(o.value)} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+              {f.type === 'multi-select' && (
+                <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] max-h-[180px] overflow-y-auto divide-y divide-[#2c2e33]">
+                  {(f.options ?? []).map((o) => {
+                    const arr: any[] = Array.isArray(values[i]) ? values[i] : [];
+                    const checked = arr.includes(o.value);
+                    return (
+                      <div
+                        key={String(o.value)}
+                        onClick={() =>
+                          set(i, checked ? arr.filter((v) => v !== o.value) : [...arr, o.value])
+                        }
+                        className="px-3 py-2 flex items-center gap-2.5 cursor-pointer hover:bg-[#2c2e33]"
+                      >
+                        <span
+                          className={`grid place-items-center w-[18px] h-[18px] rounded-[4px] border transition-colors ${
+                            checked ? 'bg-white border-white' : 'border-[#5c5f66]'
+                          }`}
+                        >
+                          {checked && <Icon name="check" className="w-3 h-3 text-black" strokeWidth={3} />}
+                        </span>
+                        <span className="text-[13px] text-[#c1c2c5]">{o.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </label>
+          ))}
+        </div>
+
+        <div className="px-4 py-3 bg-[#141517] border-t border-[#2c2e33] flex items-center justify-end gap-2 shrink-0">
+          <OutlineButton muted small onClick={cancel}>
+            Cancel
+          </OutlineButton>
+          <PrimaryButton small disabled={missingRequired} onClick={submit}>
+            <Icon name="check" className="w-3.5 h-3.5" /> Confirm
+          </PrimaryButton>
+        </div>
+      </div>
     </div>
   );
 }

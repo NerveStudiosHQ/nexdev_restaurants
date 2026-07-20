@@ -1,57 +1,10 @@
-/* Inter, loaded from Google Fonts (no bundled font files). Must sit above
-   the Tailwind directives so it lands first in the emitted CSS. */
+/* Inter, loaded from Google Fonts (no bundled font files). The @import must
+   stay above the Tailwind directives so it ends up first in the emitted CSS. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* ==========================================================================
-   Theme defaults — the design language is ported from nexdev_drugcreator's
-   Mantine-inspired dark UI: near-black surfaces, #373a40 borders, #c1c2c5
-   text, and a silver/white accent. Config.UI.colors (via theme.ts) and the
-   Settings presets overwrite these at runtime, so this block is only the
-   first-paint fallback.
-   ========================================================================== */
-:root {
-  --rb-font: 'Inter', system-ui, sans-serif;
-
-  --rb-primary: #ffffff;
-  --rb-primary-hover: #e6e6e6;
-  /* Near-white so the "gradient" on filled buttons renders as drugcreator's
-     flat white button rather than a visible white→gray ramp. */
-  --rb-accent: #e9e9ec;
-  --rb-on-primary: #000000;
-
-  --rb-bg: #141517;
-  --rb-surface: #1a1b1e;
-  --rb-surface-alt: #25262b;
-  --rb-border: #373a40;
-  --rb-text: #c1c2c5;
-  --rb-text-muted: #909296;
-
-  --rb-success: #22c55e;
-  --rb-warning: #f59e0b;
-  --rb-danger: #ef4444;
-
-  --rb-primary-rgb: 255, 255, 255;
-  --rb-primary-hover-rgb: 230, 230, 230;
-  --rb-accent-rgb: 233, 233, 236;
-  --rb-bg-rgb: 20, 21, 23;
-  --rb-surface-rgb: 26, 27, 30;
-  --rb-surface-alt-rgb: 37, 38, 43;
-  --rb-border-rgb: 55, 58, 64;
-  --rb-text-rgb: 193, 194, 197;
-  --rb-text-muted-rgb: 144, 146, 150;
-  --rb-success-rgb: 34, 197, 94;
-  --rb-warning-rgb: 245, 158, 11;
-  --rb-danger-rgb: 239, 68, 68;
-
-  --rb-panel: rgb(var(--rb-bg-rgb));
-
-  --rb-ui-scale: 1;
-  --rb-auto-scale: 1;
-}
 
 /* NUI page: transparent so the game world shows behind the overlay. */
 html,
@@ -66,7 +19,7 @@ body,
 }
 
 body {
-  font-family: var(--rb-font);
+  font-family: 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
@@ -74,7 +27,7 @@ body {
 
 input::placeholder,
 textarea::placeholder {
-  color: rgba(var(--rb-text-rgb), 0.35);
+  color: rgba(255, 255, 255, 0.32);
 }
 input:focus,
 select:focus,
@@ -82,228 +35,121 @@ textarea:focus {
   outline: none;
 }
 
-/* ==========================================================================
-   Panels & cards
-   ========================================================================== */
-
-/* Main window chrome — the drugcreator panel look: a SOLID Mantine-dark
-   surface (#1a1b1e) with a hairline border and one deep soft shadow. No
-   translucency, no blur — the game world stays crisp around the panel. */
-.rb-glass {
-  background: rgb(var(--rb-surface-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+select option {
+  background: #25262b;
+  color: #c1c2c5;
 }
 
-/* Secondary surface — section cards, stat tiles, list rows. Solid #25262b. */
-.rb-glass-soft {
-  background: rgb(var(--rb-surface-alt-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-}
-
-/* Interactive card — like soft, plus a hover lift. */
-.rb-glass-card {
-  background: rgb(var(--rb-surface-alt-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  cursor: pointer;
-}
-.rb-glass-card:hover {
-  background: rgba(var(--rb-border-rgb), 0.55);
-  border-color: rgba(var(--rb-primary-rgb), 0.35);
-}
-
-/* Dialog wrapper. Drugcreator does NOT dim or blur the game behind its
-   panels — this is layout-only (centering + click-catching), fully
-   transparent. */
-.rb-modal-bg {
-  background: transparent;
-}
-
-/* ==========================================================================
-   Buttons — Mantine-style: dark default, ghost, and danger variants.
-   The filled/primary look is bg-rb-gradient (Tailwind utility) which pairs
-   with --rb-on-primary for label colour (black on the silver default theme,
-   white on the coloured presets).
-   ========================================================================== */
-.rb-glass-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  background: rgb(var(--rb-surface-alt-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-  color: rgb(var(--rb-text-rgb));
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-}
-.rb-glass-btn:hover {
-  background: rgba(var(--rb-border-rgb), 0.55);
-  color: #ffffff;
-}
-.rb-glass-btn:disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-.rb-glass-btn-ghost {
-  background: transparent;
-  border-color: transparent;
-  color: rgb(var(--rb-text-muted-rgb));
-}
-.rb-glass-btn-ghost:hover {
-  background: rgba(var(--rb-surface-alt-rgb), 0.9);
-  color: rgb(var(--rb-text-rgb));
-}
-
-.rb-glass-btn-danger {
-  color: rgba(var(--rb-danger-rgb), 0.85);
-}
-.rb-glass-btn-danger:hover {
-  background: rgba(var(--rb-danger-rgb), 0.12);
-  border-color: rgba(var(--rb-danger-rgb), 0.35);
-  color: rgb(var(--rb-danger-rgb));
-}
-
-/* Label colour on filled/primary surfaces. Components historically pair
-   `bg-rb-gradient` / `bg-rb-primary` with `text-white`; on the white accent
-   that text would vanish, so the on-primary variable wins — including for
-   descendants (checkbox check icons and the like). */
-.bg-rb-gradient,
-.bg-rb-gradient.text-white,
-.bg-rb-gradient .text-white,
-.bg-rb-primary.text-white,
-.bg-rb-primary .text-white,
-.bg-rb-primary\/80 {
-  color: var(--rb-on-primary, #ffffff) !important;
-}
-
-/* ==========================================================================
-   Inputs
-   ========================================================================== */
-.rb-glass-input,
-.rb-input,
-.rb-input-sm,
-.rb-recipe-input {
-  width: 100%;
-  background: rgb(var(--rb-bg-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-  border-radius: 8px;
-  color: rgb(var(--rb-text-rgb));
-  font-size: 13px;
-  padding: 0.5rem 0.75rem;
-  transition: border-color 0.12s ease;
-}
-.rb-input-sm,
-.rb-recipe-input {
-  padding: 0.35rem 0.6rem;
-  font-size: 12px;
-  border-radius: 6px;
-}
-.rb-glass-input:focus,
-.rb-input:focus,
-.rb-input-sm:focus,
-.rb-recipe-input:focus {
-  border-color: rgba(var(--rb-primary-rgb), 0.45);
-}
-
-select.rb-glass-input,
-select.rb-input,
-select.rb-input-sm {
-  cursor: pointer;
-}
-select.rb-glass-input option,
-select.rb-input option,
-select.rb-input-sm option {
-  background: rgb(var(--rb-surface-rgb));
-  color: rgb(var(--rb-text-rgb));
-}
-
-/* ==========================================================================
-   Keyboard chips
-   ========================================================================== */
-.rb-kbd,
-.rb-mini-kbd,
-.rb-zone-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.4em;
-  padding: 0.1rem 0.4rem;
-  border-radius: 6px;
-  background: rgb(var(--rb-surface-alt-rgb));
-  border: 1px solid rgb(var(--rb-border-rgb));
-  border-bottom-width: 2px;
-  color: rgb(var(--rb-text-rgb));
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.rb-mini-kbd,
-.rb-zone-kbd {
-  font-size: 10px;
-  padding: 0.05rem 0.3rem;
-}
-
-/* ==========================================================================
-   Text & scroll
-   ========================================================================== */
-
-/* Headline numbers/titles. The old theme put a neon glow here — the
-   drugcreator design language uses plain crisp text, so this is now a
-   no-op kept only because components still reference the class. */
-.rb-glow-text {
-  text-shadow: none;
-}
-
-.rb-scroll::-webkit-scrollbar {
+::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
-.rb-scroll::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: transparent;
 }
-.rb-scroll::-webkit-scrollbar-thumb {
-  background: rgba(var(--rb-text-rgb), 0.18);
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
   border-radius: 2px;
 }
-.rb-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--rb-text-rgb), 0.32);
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
-/* ==========================================================================
-   Range inputs (Settings sliders). FiveM CEF is WebKit-only.
-   ========================================================================== */
-input[type='range'] {
+/* Range input rendered on top of a custom gradient-fill track (drawn by the
+   Slider component). The native track is invisible; only the thumb shows.
+   FiveM CEF is WebKit, so only the -webkit-* parts matter in game. */
+input[type='range'].nex-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 16px;
   background: transparent;
   cursor: pointer;
 }
-input[type='range']::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgb(var(--rb-border-rgb));
+input[type='range'].nex-range::-webkit-slider-runnable-track {
+  height: 16px;
+  background: transparent;
 }
-input[type='range']::-webkit-slider-thumb {
+input[type='range'].nex-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
   height: 16px;
-  margin-top: -5px;
+  margin-top: 0;
   border-radius: 50%;
-  background: var(--rb-primary);
-  border: 3px solid rgb(var(--rb-surface-rgb));
+  background: #ffffff;
+  border: 3px solid #1a1b1e;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   transition: transform 0.12s ease;
 }
-input[type='range']::-webkit-slider-thumb:hover {
+input[type='range'].nex-range::-webkit-slider-thumb:hover {
   transform: scale(1.1);
+}
+
+@keyframes nexBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.nex-blink {
+  animation: nexBlink 1.4s ease-in-out infinite;
+}
+
+/* Panel enter animation (no motion library — plain CSS keeps deps small). */
+@keyframes nexPanelIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.nex-panel-in {
+  animation: nexPanelIn 0.18s ease-out;
+}
+
+@keyframes nexFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.nex-fade-in {
+  animation: nexFadeIn 0.14s ease-out;
+}
+
+/* Tab switch: incoming content slides in from below. */
+@keyframes nexTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.nex-tab-in {
+  animation: nexTabIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* HUD toasts (dispatch tickets) slide in from the side. */
+@keyframes nexSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.nex-slide-in {
+  animation: nexSlideIn 0.25s ease-out;
 }

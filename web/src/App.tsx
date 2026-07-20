@@ -1,39 +1,25 @@
+// Root message router. Lua → NUI messages land here and toggle the panels;
+// each panel talks back through its own NUI callbacks. Everything is drawn
+// in the nexdev_drugcreator design language (see controls.tsx).
+
 import { useCallback, useEffect, useState } from 'react';
-import { useNuiMessage } from './bridge';
-import { applySettingsToDom, setServerColors, useSettings } from './settings';
-import { newOrderCue } from './sound';
+import { fetchNui, useNuiMessage } from './bridge';
 import { useDelayedUnmount } from './hooks';
 import ContextMenu from './components/ContextMenu';
 import InputDialog from './components/InputDialog';
 import AlertDialog from './components/AlertDialog';
-import OrderDispatch from './components/OrderDispatch';
-import Settings from './components/Settings';
-import BusinessDashboard from './components/BusinessDashboard';
-import SetupTool from './components/SetupTool';
+import SettingsPanel from './components/SettingsPanel';
+import Dispatch from './components/Dispatch';
 import CustomerShop from './components/CustomerShop';
+import ManagerDashboard from './components/ManagerDashboard';
+import SetupTool from './components/SetupTool';
 import AdminPanel from './components/AdminPanel';
 import type {
-  AdminPayload,
-  AlertPayload,
-  ContextPayload,
-  CustomerShopPayload,
-  DashboardPayload,
-  DispatchConfig,
-  DispatchOrder,
-  InputPayload,
-  SetupPayload,
-  ThemeConfig,
+  AdminPayload, AlertPayload, ContextPayload, CustomerShopPayload,
+  DashboardPayload, DispatchOrder, InputPayload, SetupPayload,
 } from './types';
 
-const DEFAULT_DISPATCH: DispatchConfig = {
-  enabled: true,
-  toggleKey: 'U',
-  altToggleKey: 'I',
-  prevKey: 'LEFT',
-  nextKey: 'RIGHT',
-  autoShowOnNewOrder: true,
-  width: 340,
-};
+const FADE_MS = 160;
 
 export default function App() {
   const [context, setContext] = useState<ContextPayload | null>(null);
@@ -47,203 +33,112 @@ export default function App() {
 
   const [orders, setOrders] = useState<DispatchOrder[]>([]);
   const [dispatchVisible, setDispatchVisible] = useState(false);
-  const [dispatchCfg, setDispatchCfg] = useState<DispatchConfig>(DEFAULT_DISPATCH);
 
-  const [settings] = useSettings();
-
-  // Hydrate CSS variables from settings on first paint so the theme is correct
-  // even before Lua's setTheme message arrives.
-  useEffect(() => {
-    applySettingsToDom();
-  }, []);
-
-  // ---- Theme push from Lua ----
-  useNuiMessage('setTheme', useCallback((data: ThemeConfig) => {
-    if (data?.colors) {
-      // Store as the baseline. Settings will overlay on top via applySettingsToDom.
-      setServerColors(data.colors);
-    }
-    if (data?.font) {
-      document.documentElement.style.setProperty(
-        '--rb-font',
-        `'${data.font}', system-ui, sans-serif`,
-      );
-    }
-    if (data?.dispatch) {
-      setDispatchCfg((prev) => ({ ...prev, ...data.dispatch }));
+  // ---- Theme push: the look is fixed, but Lua still sends setTheme — accept
+  // the font so server owners can swap Inter out via Config.UI.font.
+  useNuiMessage('setTheme', useCallback((data: any) => {
+    if (data?.font && data.font !== 'Inter') {
+      document.body.style.fontFamily = `'${data.font}', 'Inter', system-ui, sans-serif`;
     }
   }, []));
 
-  // ---- Context menu ----
-  useNuiMessage('openContext', useCallback((data: ContextPayload) => {
-    setContext(data);
-  }, []));
+  // ---- ox_lib bridge surfaces ----
+  useNuiMessage('openContext', useCallback((d: ContextPayload) => setContext(d), []));
   useNuiMessage('closeContext', useCallback(() => setContext(null), []));
-
-  // ---- Input dialog ----
-  useNuiMessage('openInput', useCallback((data: InputPayload) => {
-    setInput(data);
-  }, []));
+  useNuiMessage('openInput', useCallback((d: InputPayload) => setInput(d), []));
   useNuiMessage('closeInput', useCallback(() => setInput(null), []));
-
-  // ---- Alert dialog ----
-  useNuiMessage('openAlert', useCallback((data: AlertPayload) => {
-    setAlert(data);
-  }, []));
+  useNuiMessage('openAlert', useCallback((d: AlertPayload) => setAlert(d), []));
   useNuiMessage('closeAlert', useCallback(() => setAlert(null), []));
-
-  // ---- Settings panel ----
   useNuiMessage('openSettings', useCallback(() => setSettingsOpen(true), []));
   useNuiMessage('closeSettings', useCallback(() => setSettingsOpen(false), []));
 
-  // ---- Business manager dashboard ----
-  useNuiMessage('openManagerDashboard', useCallback((data: DashboardPayload) => {
-    setDashboard(data);
-  }, []));
-  useNuiMessage('updateManagerDashboard', useCallback((data: DashboardPayload) => {
-    setDashboard(data);
-  }, []));
+  // ---- Panels ----
+  useNuiMessage('openManagerDashboard', useCallback((d: DashboardPayload) => setDashboard(d), []));
+  useNuiMessage('updateManagerDashboard', useCallback((d: DashboardPayload) => setDashboard(d), []));
   useNuiMessage('closeManagerDashboard', useCallback(() => setDashboard(null), []));
-
-  // ---- Setup tool ----
-  useNuiMessage('openSetupTool', useCallback((data: SetupPayload) => {
-    setSetupTool(data);
-  }, []));
-  useNuiMessage('updateSetupTool', useCallback((data: SetupPayload) => {
-    setSetupTool(data);
-  }, []));
+  useNuiMessage('openSetupTool', useCallback((d: SetupPayload) => setSetupTool(d), []));
+  useNuiMessage('updateSetupTool', useCallback((d: SetupPayload) => setSetupTool(d), []));
   useNuiMessage('closeSetupTool', useCallback(() => setSetupTool(null), []));
-
-  // ---- Customer-facing offline shop ----
-  useNuiMessage('openCustomerShop', useCallback((data: CustomerShopPayload) => {
-    setCustomerShop(data);
-  }, []));
+  useNuiMessage('openCustomerShop', useCallback((d: CustomerShopPayload) => setCustomerShop(d), []));
   useNuiMessage('closeCustomerShop', useCallback(() => setCustomerShop(null), []));
-
-  // ---- Admin panel (/businessadmin) ----
-  useNuiMessage('openAdminPanel', useCallback((data: AdminPayload) => {
-    setAdminPanel(data);
-  }, []));
-  useNuiMessage('updateAdminPanel', useCallback((data: AdminPayload) => {
-    setAdminPanel(data);
-  }, []));
+  useNuiMessage('openAdminPanel', useCallback((d: AdminPayload) => setAdminPanel(d), []));
+  useNuiMessage('updateAdminPanel', useCallback((d: AdminPayload) => setAdminPanel(d), []));
   useNuiMessage('closeAdminPanel', useCallback(() => setAdminPanel(null), []));
 
-  // ---- Order dispatch ----
+  // ---- Dispatch ----
   useNuiMessage('dispatchAdd', useCallback((order: DispatchOrder) => {
     setOrders((prev) => {
-      const idx = prev.findIndex((o) => o.id === order.id && o.business === order.business);
-      if (idx >= 0) {
+      const i = prev.findIndex((o) => o.id === order.id && o.business === order.business);
+      if (i >= 0) {
         const next = prev.slice();
-        next[idx] = order;
+        next[i] = order;
         return next;
       }
       return [...prev, order];
     });
   }, []));
-
   useNuiMessage('dispatchUpdate', useCallback((order: DispatchOrder) => {
     setOrders((prev) => {
-      const idx = prev.findIndex((o) => o.id === order.id && o.business === order.business);
-      if (idx < 0) return [...prev, order];
+      const i = prev.findIndex((o) => o.id === order.id && o.business === order.business);
+      if (i < 0) return [...prev, order];
       const next = prev.slice();
-      next[idx] = { ...next[idx], ...order };
+      next[i] = { ...next[i], ...order };
       return next;
     });
   }, []));
-
-  useNuiMessage('dispatchRemove', useCallback((data: { id: number; business: string }) => {
-    setOrders((prev) => prev.filter((o) => !(o.id === data.id && o.business === data.business)));
+  useNuiMessage('dispatchRemove', useCallback((d: { id: number; business: string }) => {
+    setOrders((prev) => prev.filter((o) => !(o.id === d.id && o.business === d.business)));
   }, []));
-
   useNuiMessage('dispatchReset', useCallback(() => setOrders([]), []));
-
-  useNuiMessage('dispatchSetVisible', useCallback((data: { visible: boolean }) => {
-    setDispatchVisible(!!data?.visible);
+  useNuiMessage('dispatchSetVisible', useCallback((d: { visible: boolean }) => {
+    setDispatchVisible(!!d?.visible);
+  }, []));
+  useNuiMessage('dispatchNudge', useCallback((d: { delta: number }) => {
+    window.dispatchEvent(new CustomEvent('nex-dispatch-nudge', { detail: d?.delta ?? 1 }));
   }, []));
 
-  useNuiMessage('dispatchNudge', useCallback((data: { delta: number }) => {
-    window.dispatchEvent(new CustomEvent('rb-dispatch-nudge', { detail: data?.delta ?? 1 }));
-  }, []));
-
-  // ESC keyboard close cascade.
+  // ---- Escape cascade: dialogs first, then whichever panel is open. The
+  // item picker swallows Escape itself (capture listener) before this runs.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
-      // Priority: settings > alert > input > context.
       if (settingsOpen) {
         setSettingsOpen(false);
-      } else if (alert) {
-        window.dispatchEvent(new CustomEvent('rb-alert-cancel'));
-      } else if (input) {
-        window.dispatchEvent(new CustomEvent('rb-input-cancel'));
-      } else if (context) {
-        window.dispatchEvent(new CustomEvent('rb-context-escape'));
-      }
+        // Lua tracks settings state through the settingsClose callback.
+        fetchNui('settingsClose', {});
+      } else if (alert) window.dispatchEvent(new CustomEvent('nex-alert-cancel'));
+      else if (input) window.dispatchEvent(new CustomEvent('nex-input-cancel'));
+      else if (context) window.dispatchEvent(new CustomEvent('nex-context-escape'));
+      else if (adminPanel) window.dispatchEvent(new CustomEvent('nex-admin-escape'));
+      else if (setupTool) window.dispatchEvent(new CustomEvent('nex-setup-escape'));
+      else if (dashboard) window.dispatchEvent(new CustomEvent('nex-dashboard-escape'));
+      else if (customerShop) window.dispatchEvent(new CustomEvent('nex-shop-escape'));
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [context, input, alert, settingsOpen]);
+  }, [settingsOpen, alert, input, context, adminPanel, setupTool, dashboard, customerShop]);
 
-  // Beep when a new order lands and the player has the sound preference on.
-  const onNewOrderArrived = useCallback(() => {
-    if (settings.dispatchSound) newOrderCue();
-  }, [settings.dispatchSound]);
-
-  // Delayed unmount so each overlay can play its fade-out before being removed
-  // from the DOM. The visible= prop tells the component which direction to
-  // fade in; the cached payload keeps rendering during the 200ms grace.
-  const FADE_MS = 200;
-  const ctxCached      = useDelayedUnmount(context, FADE_MS);
-  const inputCached    = useDelayedUnmount(input, FADE_MS);
-  const alertCached    = useDelayedUnmount(alert, FADE_MS);
-  const dashboardCached = useDelayedUnmount(dashboard, FADE_MS);
-  const setupCached    = useDelayedUnmount(setupTool, FADE_MS);
-  const shopCached     = useDelayedUnmount(customerShop, FADE_MS);
-  const adminCached    = useDelayedUnmount(adminPanel, FADE_MS);
+  // Cache payloads briefly so panels can fade out before unmounting.
+  const ctxCached = useDelayedUnmount(context, FADE_MS);
+  const inputCached = useDelayedUnmount(input, FADE_MS);
+  const alertCached = useDelayedUnmount(alert, FADE_MS);
+  const dashCached = useDelayedUnmount(dashboard, FADE_MS);
+  const setupCached = useDelayedUnmount(setupTool, FADE_MS);
+  const shopCached = useDelayedUnmount(customerShop, FADE_MS);
+  const adminCached = useDelayedUnmount(adminPanel, FADE_MS);
   const settingsCached = useDelayedUnmount(settingsOpen ? true : null, FADE_MS);
 
   return (
-    <div className="absolute inset-0 pointer-events-none select-none">
-      {ctxCached && (
-        <ContextMenu
-          payload={ctxCached}
-          visible={!!context}
-          onClose={() => setContext(null)}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
-      )}
-      {inputCached && (
-        <InputDialog
-          payload={inputCached}
-          visible={!!input}
-          onClose={() => setInput(null)}
-        />
-      )}
-      {alertCached && (
-        <AlertDialog
-          payload={alertCached}
-          visible={!!alert}
-          onClose={() => setAlert(null)}
-        />
+    <div className="absolute inset-0 pointer-events-none select-none text-[#c1c2c5]">
+      <Dispatch orders={orders} visible={dispatchVisible} />
+
+      {shopCached && (
+        <CustomerShop payload={shopCached} visible={!!customerShop} onClose={() => setCustomerShop(null)} />
       )}
 
-      <OrderDispatch
-        orders={orders}
-        visible={dispatchVisible}
-        config={dispatchCfg}
-        onClose={() => setDispatchVisible(false)}
-        onNewOrderArrived={onNewOrderArrived}
-      />
-
-      {dashboardCached && (
-        <BusinessDashboard
-          payload={dashboardCached}
-          // The underlying menu disappears while UI preferences is open and
-          // fades back in when the user closes preferences. The dashboard
-          // payload stays mounted (state isn't reset), only the visibility
-          // toggles — so reopening preferences a second time picks up right
-          // where the user left off.
+      {dashCached && (
+        <ManagerDashboard
+          payload={dashCached}
           visible={!!dashboard && !settingsOpen}
           orders={orders}
           onClose={() => setDashboard(null)}
@@ -260,29 +155,23 @@ export default function App() {
         />
       )}
 
-      {shopCached && (
-        <CustomerShop
-          payload={shopCached}
-          visible={!!customerShop}
-          onClose={() => setCustomerShop(null)}
-        />
-      )}
-
       {adminCached && (
-        <AdminPanel
-          payload={adminCached}
-          visible={!!adminPanel && !settingsOpen}
-          onClose={() => setAdminPanel(null)}
+        <AdminPanel payload={adminCached} visible={!!adminPanel && !settingsOpen} onClose={() => setAdminPanel(null)} />
+      )}
+
+      {ctxCached && (
+        <ContextMenu
+          payload={ctxCached}
+          visible={!!context}
+          onClose={() => setContext(null)}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
-      {settingsCached && (
-        <Settings
-          visible={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-          dispatchCfg={dispatchCfg}
-        />
-      )}
+      {inputCached && <InputDialog payload={inputCached} visible={!!input} onClose={() => setInput(null)} />}
+      {alertCached && <AlertDialog payload={alertCached} visible={!!alert} onClose={() => setAlert(null)} />}
+
+      {settingsCached && <SettingsPanel visible={settingsOpen} onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }
