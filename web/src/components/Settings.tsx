@@ -96,7 +96,7 @@ export default function Settings({ visible, onClose, dispatchCfg }: Props) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-[10px] tracking-wider text-rb-textMuted/80 font-bold">
-                NEX Businesses
+                NEXDEV Businesses
               </div>
               <div className="text-lg font-bold text-rb-text rb-glow-text">
                 UI Preferences

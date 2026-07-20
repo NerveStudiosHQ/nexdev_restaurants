@@ -219,7 +219,7 @@ RegisterNUICallback('contextSelect', function(data, cb)
         CreateThread(function()
             local ok, err = pcall(action)
             if not ok then
-                print(('[nex_businesses] context onSelect error: %s'):format(err))
+                print(('[nexdev_businesses] context onSelect error: %s'):format(err))
             end
         end)
     end
@@ -242,7 +242,7 @@ RegisterNUICallback('contextBack', function(data, cb)
         CreateThread(function()
             local ok, err = pcall(ctx.onBack)
             if not ok then
-                print(('[nex_businesses] context onBack error: %s'):format(err))
+                print(('[nexdev_businesses] context onBack error: %s'):format(err))
             end
         end)
     elseif ctx.menu and registeredContexts[ctx.menu] then
@@ -420,7 +420,7 @@ RegisterNUICallback('settingsClose', function(_, cb)
     scheduleFocusUpdate()
 end)
 
-RegisterCommand('nex_businesses_settings', function()
+RegisterCommand('nexdev_businesses_settings', function()
     if settingsOpen then
         closeSettings()
     else
@@ -430,8 +430,8 @@ end, false)
 
 CreateThread(function()
     local key = Config and Config.UI and Config.UI.settingsKey or 'F7'
-    RegisterKeyMapping('nex_businesses_settings',
-        'Open NEX Businesses UI preferences', 'KEYBOARD', key)
+    RegisterKeyMapping('nexdev_businesses_settings',
+        'Open NEXDEV Businesses UI preferences', 'KEYBOARD', key)
 end)
 
 -- --------------------------------------------------------------------------

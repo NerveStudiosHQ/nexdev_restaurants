@@ -556,11 +556,11 @@ local function manageOfflineShop()
             title = locale('manager_manageShopInv'),
             description = locale('manager_manageShopInvDesc'),
             onSelect = function()
-                openInventory('stash', ("NexShop%s"):format(inside))
+                openInventory('stash', ("NexdevShop%s"):format(inside))
             end
         },
         -- Note: the legacy "View shop funds" option opened a now-removed
-        -- NexMoneyStash. Offline-shop revenue lands directly in the
+        -- NexdevMoneyStash. Offline-shop revenue lands directly in the
         -- business's society account (qb-management, esx_society, or
         -- whatever resource you bind via Config.BankingExport);
         -- withdrawals go through whichever banking script the server

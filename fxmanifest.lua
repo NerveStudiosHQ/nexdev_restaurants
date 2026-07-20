@@ -1,7 +1,7 @@
 fx_version 'cerulean'
 game 'gta5'
 
-name 'nex_businesses'
+name 'nexdev_businesses'
 description 'Business management script for FiveM/ESX/QBCore/QBox'
 author 'NEX Development | Donk'
 version '1.0.0'

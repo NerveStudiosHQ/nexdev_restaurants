@@ -85,7 +85,7 @@ function rebuildStation(business, stationIdx)
     station.zones = { { coords = station.coords } }
     station.slots = #items
 
-    inv:RegisterCraftStation(("Nex_Business_%s_%s"):format(business, Points.suffix(station, stationIdx)), station)
+    inv:RegisterCraftStation(("Nexdev_Business_%s_%s"):format(business, Points.suffix(station, stationIdx)), station)
 end
 
 CreateThread(function()
@@ -133,7 +133,7 @@ CreateThread(function()
             if v.Stashes and #v.Stashes > 0 then
                 for i = 1, #v.Stashes do
                     local stash = v.Stashes[i]
-                    local newId = ("NexBusinessStash%s%s"):format(k, Points.suffix(stash, i))
+                    local newId = ("NexdevBusinessStash%s%s"):format(k, Points.suffix(stash, i))
                     inv:RegisterStash(newId, stash.label, stash.slots, stash.weight * 1000, nil, v.Job.jobName, stash.coords)
                 end
             end
@@ -153,7 +153,7 @@ CreateThread(function()
                     data.zones = { { coords = data.coords } }
                     data.slots = #data.items
 
-                    inv:RegisterCraftStation(("Nex_Crafting_%s_%s"):format(k, Points.suffix(data, i)), data)
+                    inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(k, Points.suffix(data, i)), data)
                 end
             end
         end

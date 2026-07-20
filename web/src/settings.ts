@@ -195,7 +195,7 @@ export function getServerColors(): Record<string, string> {
   return serverColors;
 }
 
-const STORAGE_KEY = 'nex_businesses-ui:settings:v1';
+const STORAGE_KEY = 'nexdev_businesses-ui:settings:v1';
 
 function loadFromStorage(): UISettings {
   try {

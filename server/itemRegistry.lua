@@ -20,9 +20,7 @@ local db = require 'modules.db.main'
 local Utils = require 'modules.utils.server'
 
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin')
-        or IsPlayerAceAllowed(source, 'nex_businesses.admin') -- legacy ACE, kept so existing server.cfg entries keep working
-        or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- --------------------------------------------------------------------------

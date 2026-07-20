@@ -62,7 +62,7 @@ local EDITABLE = {
 -- existing business (zone, stations, stashes, etc.) is strictly gated by
 -- the matching ESX job + manager grade — admins do not bypass.
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nex_businesses.admin') or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- The user manages their own jobs / grades via their own job manager script
@@ -107,7 +107,7 @@ end
 -- thinks the player's groups are, what ESX reports directly, what the
 -- top grade is for each business's job, and whether the player meets it.
 local function diagnose(source, prefix)
-    prefix = prefix or '[nex_businesses][diag]'
+    prefix = prefix or '[nexdev_businesses][diag]'
 
     local groups = exports[GetCurrentResourceName()]:getGroups(source) or {}
     local groupKeys = 0
@@ -181,7 +181,7 @@ end
 lib.callback.register('nexdev_businesses:server:checkBoss', function(source, business)
     local ok = isBoss(source, business)
     if not ok then
-        diagnose(source, ('[nex_businesses][checkBoss FAIL] business=%s'):format(tostring(business)))
+        diagnose(source, ('[nexdev_businesses][checkBoss FAIL] business=%s'):format(tostring(business)))
     end
     return ok
 end)
@@ -215,7 +215,7 @@ lib.callback.register('nexdev_businesses:server:listManageable', function(source
     end
 
     if #list == 0 then
-        diagnose(source, '[nex_businesses][listManageable EMPTY]')
+        diagnose(source, '[nexdev_businesses][listManageable EMPTY]')
     end
 
     return { businesses = list }
@@ -235,7 +235,7 @@ RegisterCommand('whybossfail', function(source, args)
     elseif not isAdmin(source) then
         return
     end
-    diagnose(target, '[nex_businesses][whybossfail]')
+    diagnose(target, '[nexdev_businesses][whybossfail]')
 end, true)
 
 -- Validate / normalize the data table we accept from the boss client.
@@ -400,15 +400,15 @@ local function liveRegister(business, pointType, dbId, point)
         point.points = { point.coords }
         point.zones = { { coords = point.coords } }
         point.slots = #point.items
-        inv:RegisterCraftStation(("Nex_Business_%s_%s"):format(business, suffixedId), point)
+        inv:RegisterCraftStation(("Nexdev_Business_%s_%s"):format(business, suffixedId), point)
     elseif pointType == 'crafting' then
         point.groups = cfg.Job.jobName
         point.points = { point.coords }
         point.zones = { { coords = point.coords } }
         point.slots = #point.items
-        inv:RegisterCraftStation(("Nex_Crafting_%s_%s"):format(business, suffixedId), point)
+        inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(business, suffixedId), point)
     elseif pointType == 'stash' then
-        local newId = ("NexBusinessStash%s%s"):format(business, suffixedId)
+        local newId = ("NexdevBusinessStash%s%s"):format(business, suffixedId)
         inv:RegisterStash(newId, point.label, point.slots, point.weight * 1000, nil, cfg.Job.jobName, point.coords)
     elseif pointType == 'offlineshop' then
         -- mergeRow has already populated cfg.shop in the shape setupOfflineShop
@@ -565,7 +565,7 @@ end)
 -- Live-edit an existing boss-placed point. Client sends the COMPLETE point
 -- payload (with original coords/pos preserved); we sanitize it the same way
 -- as addPoint. In-place replace via Points.replaceRow keeps the array index
--- stable, which preserves the ox_inventory id (NexBusinessStash<key>db<id>
+-- stable, which preserves the ox_inventory id (NexdevBusinessStash<key>db<id>
 -- etc.) so existing inventories don't orphan.
 RegisterNetEvent('nexdev_businesses:server:updatePoint', function(business, pointType, dbId, data)
     local src = source
@@ -815,7 +815,7 @@ local function persistAndReregisterCrafting(business, dbId)
     point.points = { point.coords }
     point.zones = { { coords = point.coords } }
     point.slots = #(point.items or {})
-    inv:RegisterCraftStation(("Nex_Crafting_%s_%s"):format(business, ('db%s'):format(dbId)), point)
+    inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(business, ('db%s'):format(dbId)), point)
 
     return true
 end

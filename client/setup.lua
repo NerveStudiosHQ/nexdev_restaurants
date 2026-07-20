@@ -8,14 +8,14 @@ local createBusiness
 -- in this file throws at load time.
 RegisterCommand('setupbusiness', function(...)
     if openSetupMenu then return openSetupMenu(...) end
-    print('[nex_businesses] /setupbusiness: setup menu not initialized — check the F8 console for earlier client errors.')
+    print('[nexdev_businesses] /setupbusiness: setup menu not initialized — check the F8 console for earlier client errors.')
 end, false)
 
 -- Admin-only on the server side; client just forwards the input. Boss-grade
 -- users use /setupbusiness for everything else.
 RegisterCommand('createbusiness', function(...)
     if createBusiness then return createBusiness(...) end
-    print('[nex_businesses] /createbusiness: not initialized — check the F8 console for earlier client errors.')
+    print('[nexdev_businesses] /createbusiness: not initialized — check the F8 console for earlier client errors.')
 end, false)
 
 lib.locale()
@@ -69,7 +69,7 @@ function createBusiness()
 end
 
 -- Asynchronously prompts the boss to pick which business they're configuring.
--- The list comes from the server (which honors the nex_businesses.admin
+-- The list comes from the server (which honors the nexdev_businesses.admin
 -- ace permission as well as job grade), so the picker can't be used to
 -- escalate — every addPoint call is re-validated server-side anyway.
 -- Resolves with the chosen business key, or nil if cancelled / not allowed.

@@ -35,7 +35,7 @@ local function spawnPed(self)
     if self.entity and DoesEntityExist(self.entity) then return end
 
     if not lib.requestModel(self.model, REQUEST_TIMEOUT) then
-        print(('[nex_businesses] peds: failed to load model for %s'):format(self.pedId or '?'))
+        print(('[nexdev_businesses] peds: failed to load model for %s'):format(self.pedId or '?'))
         return
     end
 

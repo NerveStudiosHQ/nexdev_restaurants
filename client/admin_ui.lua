@@ -6,7 +6,7 @@
 -- curate the allowed-item registry — all without touching SQL or restarting.
 --
 -- The server re-validates every action (ACE nexdev_businesses.admin, legacy
--- nex_businesses.admin, or `command`); this file is purely transport.
+-- nexdev_businesses.admin, or `command`); this file is purely transport.
 -- ============================================================================
 
 local adminOpen = false

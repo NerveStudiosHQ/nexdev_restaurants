@@ -586,7 +586,7 @@ handlers.shopOpenToggle = function(business, p)
     refreshDashboard(business)
 end
 
--- `shopInventory` used to open the legacy NexShop stash. The stash is
+-- `shopInventory` used to open the legacy NexdevShop stash. The stash is
 -- gone — stocking happens via the React "Stock items" panel which calls the
 -- shopFetchStockable + shopStock NUI callbacks below. Kept as a no-op so a
 -- stale bundle firing this action doesn't crash the action dispatcher.
@@ -657,7 +657,7 @@ RegisterNUICallback('dashboardAction', function(data, cb)
     if not inside then return end
     local fn = handlers[data and data.type]
     if not fn then
-        print(('[nex_businesses] unknown dashboard action: %s'):format(tostring(data and data.type)))
+        print(('[nexdev_businesses] unknown dashboard action: %s'):format(tostring(data and data.type)))
         return
     end
 
@@ -668,7 +668,7 @@ RegisterNUICallback('dashboardAction', function(data, cb)
             fn(inside, data.payload or {})
         end)
         if not ok then
-            print(('[nex_businesses] dashboard action %s error: %s'):format(data.type, tostring(err)))
+            print(('[nexdev_businesses] dashboard action %s error: %s'):format(data.type, tostring(err)))
         end
     end)
 end)

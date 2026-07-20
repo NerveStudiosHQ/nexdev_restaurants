@@ -199,7 +199,7 @@ function Utils.addSocietyMoney(business, source, society, amount, reason, transa
         elseif GetResourceState('qb-banking') == 'started' then
             exports['qb-banking']:AddMoney(society, amount, reason or 'Business Sale')
         else
-            print('[nex_businesses] addSocietyMoney: Config.Society=qbox but neither qbx_management nor qb-banking is started — money was not deposited.')
+            print('[nexdev_businesses] addSocietyMoney: Config.Society=qbox but neither qbx_management nor qb-banking is started — money was not deposited.')
         end
     elseif Config.Society == 'esx' then
         -- Boss menu writes society balances directly via SQL on addon_account_data
@@ -214,7 +214,7 @@ function Utils.addSocietyMoney(business, source, society, amount, reason, transa
         )
 
         if (affected or 0) == 0 then
-            print(('[nex_businesses] addSocietyMoney: %s does not exist in addon_account_data — open the boss menu once to seed it. %s was not deposited.'):format(accName, tostring(amount)))
+            print(('[nexdev_businesses] addSocietyMoney: %s does not exist in addon_account_data — open the boss menu once to seed it. %s was not deposited.'):format(accName, tostring(amount)))
         else
             print(('[DEBUG-BUSINESS] addSocietyMoney: +%s deposited to %s via direct SQL'):format(
                 tostring(amount), accName

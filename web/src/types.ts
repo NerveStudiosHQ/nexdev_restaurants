@@ -1,7 +1,7 @@
 // Data contracts shared with the Lua side.
 //
 // Lua → NUI: `{ action: '...', data: { ... } }` via SendNUIMessage.
-// NUI → Lua: fetch('https://nex_businesses/<name>', { body }).
+// NUI → Lua: fetch('https://nexdev_businesses/<name>', { body }).
 
 export interface ThemeConfig {
   font: string;

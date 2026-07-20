@@ -253,7 +253,7 @@ RegisterNetEvent('nexdev_businesses:server:placeOrder', function(business, order
         paymentType, total, encode(items), 'pending'
     )
     if not ok or not newId then
-        print(('[nex_businesses] placeOrder: DB insert failed for %s — refunding %s'):format(business, total))
+        print(('[nexdev_businesses] placeOrder: DB insert failed for %s — refunding %s'):format(business, total))
         Nex.addMoney(src, total, paymentType, 'Order refund (DB error)')
         return Utils.notify(src, 'error', locale('order_paymentFailed'))
     end
@@ -504,7 +504,7 @@ CreateThread(function()
     end
 
     if restored > 0 then
-        print(('[nex_businesses] orders: restored %s active orders from SQL'):format(restored))
+        print(('[nexdev_businesses] orders: restored %s active orders from SQL'):format(restored))
     end
 end)
 

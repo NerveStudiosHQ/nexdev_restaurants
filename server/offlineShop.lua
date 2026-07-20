@@ -75,7 +75,7 @@ end
 
 local function openShop(business, data)
     if not offlineBusiness[business] then
-        print(('[nex_businesses] openShop skipped for %s (not in offlineBusiness — setupOfflineShop probably bailed earlier)'):format(business))
+        print(('[nexdev_businesses] openShop skipped for %s (not in offlineBusiness — setupOfflineShop probably bailed earlier)'):format(business))
         return
     end
 
@@ -89,7 +89,7 @@ local function openShop(business, data)
         distance = data.shop.distance or 2.5,
     }
 
-    print(('[nex_businesses] openShop: %s is now live at %.2f,%.2f,%.2f'):format(
+    print(('[nexdev_businesses] openShop: %s is now live at %.2f,%.2f,%.2f'):format(
         business, coords.x, coords.y, coords.z
     ))
 
@@ -118,17 +118,17 @@ end)
 function setupOfflineShop(business)
     local data = Config.Businesses[business]
     if not data then
-        print(('[nex_businesses] setupOfflineShop SKIP %s: Config.Businesses entry missing'):format(business))
+        print(('[nexdev_businesses] setupOfflineShop SKIP %s: Config.Businesses entry missing'):format(business))
         return false
     end
     if not data.Job or not data.Job.jobName then
-        print(('[nex_businesses] setupOfflineShop SKIP %s: data.Job.jobName missing'):format(business))
+        print(('[nexdev_businesses] setupOfflineShop SKIP %s: data.Job.jobName missing'):format(business))
         return false
     end
 
     local v = data.shop
     if not v then
-        print(('[nex_businesses] setupOfflineShop SKIP %s: data.shop is nil — no offline shop point placed yet'):format(business))
+        print(('[nexdev_businesses] setupOfflineShop SKIP %s: data.shop is nil — no offline shop point placed yet'):format(business))
         return false
     end
 
@@ -136,12 +136,12 @@ function setupOfflineShop(business)
     if not v.shopCoords then missing[#missing+1] = 'shopCoords' end
     if not v.shopLabel then missing[#missing+1] = 'shopLabel' end
     if #missing > 0 then
-        print(('[nex_businesses] setupOfflineShop SKIP %s: missing shop fields → %s'):format(business, table.concat(missing, ', ')))
+        print(('[nexdev_businesses] setupOfflineShop SKIP %s: missing shop fields → %s'):format(business, table.concat(missing, ', ')))
         return false
     end
 
     if v.disabled then
-        print(('[nex_businesses] setupOfflineShop: %s marked disabled — leaving customer-facing shop down'):format(business))
+        print(('[nexdev_businesses] setupOfflineShop: %s marked disabled — leaving customer-facing shop down'):format(business))
         offlineBusiness[business] = false
         return false
     end
@@ -326,7 +326,7 @@ lib.callback.register('nexdev_businesses:server:buyCustomerShopItem', function(s
     --    we log it so the boss notices the deposit didn't land.
     local depositOk = pcall(addSocietyMoney, business, source, society, total, ('Sold %s'):format(reasonText), { trans_id = nil })
     if not depositOk then
-        print(('[nex_businesses] buyCustomerShopItem: addSocietyMoney threw for %s — sale completed but deposit failed'):format(business))
+        print(('[nexdev_businesses] buyCustomerShopItem: addSocietyMoney threw for %s — sale completed but deposit failed'):format(business))
     end
 
     return true, nil, { bId = bId, spent = total }
@@ -458,7 +458,7 @@ lib.callback.register('nexdev_businesses:server:clearOfflineShopStock', function
     if not business then return false, 'Invalid business.' end
 
     db.clearShopStockBusiness(business)
-    print(('[nex_businesses] clearOfflineShopStock: %s wiped by source=%s'):format(business, source))
+    print(('[nexdev_businesses] clearOfflineShopStock: %s wiped by source=%s'):format(business, source))
     return true
 end)
 

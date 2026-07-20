@@ -29,6 +29,6 @@ for k, v in pairs(Shops) do
 
         shopData.inventory = v
 
-        exports.ox_inventory:RegisterShop(('NexIngredients%s'):format(k), shopData)
+        exports.ox_inventory:RegisterShop(('NexdevIngredients%s'):format(k), shopData)
     end
 end

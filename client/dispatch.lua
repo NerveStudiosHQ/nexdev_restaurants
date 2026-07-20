@@ -204,29 +204,29 @@ local function nudgeOrder(direction)
     })
 end
 
-RegisterCommand('nex_businesses_dispatch_toggle', function()
+RegisterCommand('nexdev_businesses_dispatch_toggle', function()
     toggleDispatch()
 end, false)
 
-RegisterCommand('nex_businesses_dispatch_toggle_alt', function()
+RegisterCommand('nexdev_businesses_dispatch_toggle_alt', function()
     toggleDispatch()
 end, false)
 
-RegisterCommand('nex_businesses_dispatch_prev', function()
+RegisterCommand('nexdev_businesses_dispatch_prev', function()
     nudgeOrder(-1)
 end, false)
 
-RegisterCommand('nex_businesses_dispatch_next', function()
+RegisterCommand('nexdev_businesses_dispatch_next', function()
     nudgeOrder(1)
 end, false)
 
-RegisterKeyMapping('nex_businesses_dispatch_toggle',
+RegisterKeyMapping('nexdev_businesses_dispatch_toggle',
     'Toggle order tickets panel', 'KEYBOARD', DISPATCH.toggleKey or 'U')
-RegisterKeyMapping('nex_businesses_dispatch_toggle_alt',
+RegisterKeyMapping('nexdev_businesses_dispatch_toggle_alt',
     'Toggle order tickets panel (alt)', 'KEYBOARD', DISPATCH.altToggleKey or 'I')
-RegisterKeyMapping('nex_businesses_dispatch_prev',
+RegisterKeyMapping('nexdev_businesses_dispatch_prev',
     'Previous order ticket', 'KEYBOARD', DISPATCH.prevKey or 'LEFT')
-RegisterKeyMapping('nex_businesses_dispatch_next',
+RegisterKeyMapping('nexdev_businesses_dispatch_next',
     'Next order ticket', 'KEYBOARD', DISPATCH.nextKey or 'RIGHT')
 
 -- Cleanup on resource stop — drop everything so a /restart doesn't leave a

@@ -69,7 +69,7 @@ local function isAdmin()
     -- Mirrors the server-side ACE check used by /createbusiness. We don't
     -- enforce here — the server re-validates every action — but we surface
     -- the badge in the UI as a hint.
-    return IsAceAllowed and IsAceAllowed('nex_businesses.admin') or false
+    return IsAceAllowed and IsAceAllowed('nexdev_businesses.admin') or false
 end
 
 -- --------------------------------------------------------------------------
@@ -448,13 +448,13 @@ RegisterNUICallback('setupAction', function(data, cb)
     if not setupOpen then return end
     local fn = handlers[data and data.type]
     if not fn then
-        print(('[nex_businesses] unknown setup action: %s'):format(tostring(data and data.type)))
+        print(('[nexdev_businesses] unknown setup action: %s'):format(tostring(data and data.type)))
         return
     end
     CreateThread(function()
         local ok, err = pcall(function() fn(data.payload or {}) end)
         if not ok then
-            print(('[nex_businesses] setup action %s error: %s'):format(data.type, tostring(err)))
+            print(('[nexdev_businesses] setup action %s error: %s'):format(data.type, tostring(err)))
         end
         Wait(150) -- give the server event a moment to land before re-fetching
         refresh()

@@ -15,9 +15,7 @@ local Utils = require 'modules.utils.server'
 local encode = json.encode
 
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin')
-        or IsPlayerAceAllowed(source, 'nex_businesses.admin') -- legacy ACE
-        or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- Same check server/setup.lua uses for /createbusiness (local there, so

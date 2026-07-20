@@ -62,6 +62,17 @@ CREATE TABLE IF NOT EXISTS `business_shop_stock` (
   KEY `business_idx` (`business`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- One-time rename migration: business stash inventories used to be persisted
+-- under the `NexBusinessStash…` / `NexShop…` prefixes in ox_inventory's own
+-- table. The resource now registers them as `NexdevBusinessStash…` /
+-- `NexdevShop…`, so carry existing contents over. Idempotent — after the
+-- first run the LIKE patterns match nothing.
+UPDATE `ox_inventory` SET `name` = REPLACE(`name`, 'NexBusinessStash', 'NexdevBusinessStash')
+    WHERE `name` LIKE 'NexBusinessStash%';
+
+UPDATE `ox_inventory` SET `name` = REPLACE(`name`, 'NexShop', 'NexdevShop')
+    WHERE `name` LIKE 'NexShop%';
+
 -- Allowed-item registry. The single source of truth for which ox_inventory
 -- items businesses may use as ingredients / recipe components. Seeded on
 -- every boot from install/items.lua (INSERT IGNORE — rows already present

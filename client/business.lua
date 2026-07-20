@@ -71,7 +71,7 @@ function createStashOne(business, stash, i)
                     icon = 'fa-solid fa-box',
                     label = stash.text,
                     onSelect = function()
-                        Utils.openInventory('stash', ("NexBusinessStash%s%s"):format(business, suffix))
+                        Utils.openInventory('stash', ("NexdevBusinessStash%s%s"):format(business, suffix))
                     end,
                     canInteract = function(_, distance)
                         if not isJob then return false end
@@ -90,7 +90,7 @@ function createStashOne(business, stash, i)
                 if not isJob then return end
 
                 Utils.textUi(stash.text)
-                listen4keypress('stash', ("NexBusinessStash%s%s"):format(business, suffix))
+                listen4keypress('stash', ("NexdevBusinessStash%s%s"):format(business, suffix))
             end,
             onExit = function()
                 if not isJob or not listening then return end
@@ -127,7 +127,7 @@ function createStationOne(business, station, i)
                     icon = 'fa-regular fa-circle',
                     label = station.text,
                     onSelect = function()
-                        Utils.openInventory('crafting', { id = ("Nex_Business_%s_%s"):format(business, suffix), index = 1 })
+                        Utils.openInventory('crafting', { id = ("Nexdev_Business_%s_%s"):format(business, suffix), index = 1 })
                     end,
                     canInteract = function(_, distance)
                         if not isJob then return false end
@@ -146,7 +146,7 @@ function createStationOne(business, station, i)
                 if not isJob then return end
 
                 Utils.textUi(station.text)
-                listen4keypress("station", { id = ("Nex_Business_%s_%s"):format(business, suffix), index = 1 })
+                listen4keypress("station", { id = ("Nexdev_Business_%s_%s"):format(business, suffix), index = 1 })
             end,
             onExit = function()
                 if not isJob or not listening then return end
@@ -183,7 +183,7 @@ function createCraftingOne(business, station, i)
                     icon = 'fa-regular fa-circle',
                     label = station.text,
                     onSelect = function()
-                        Utils.openInventory('crafting', { id = ('Nex_Crafting_%s_%s'):format(business, suffix), index = 1 })
+                        Utils.openInventory('crafting', { id = ('Nexdev_Crafting_%s_%s'):format(business, suffix), index = 1 })
                     end,
                     canInteract = function(_, distance)
                         if not isJob then return false end
@@ -202,7 +202,7 @@ function createCraftingOne(business, station, i)
                 if not isJob then return end
 
                 Utils.textUi(station.text)
-                listen4keypress("station", { id = ('Nex_Crafting_%s_%s'):format(business, suffix), index = 1 })
+                listen4keypress("station", { id = ('Nexdev_Crafting_%s_%s'):format(business, suffix), index = 1 })
             end,
             onExit = function()
                 if not isJob or not listening then return end
@@ -536,7 +536,7 @@ if not Config.DisabledIngredientShop then
                             canInteract = function(_, distance)
                                 return distance < dist
                             end,
-                            id = ('NexIngredients%s'):format(k),
+                            id = ('NexdevIngredients%s'):format(k),
                             shopId = i
                         }
                     }
@@ -609,7 +609,7 @@ local function offlinePed(business)
                 icon = 'fas fa-shopping-basket',
                 label = locale('manager_viewShop'),
                 event = 'nexdev_businesses:client:openStore',
-                id = ('NexShop%s'):format(business),
+                id = ('NexdevShop%s'):format(business),
                 canInteract = function(_, distance)
                     return distance < dist
                 end,
@@ -677,16 +677,16 @@ RegisterNetEvent('nexdev_businesses:client:openStore', function(data)
 
     if not id then return end
 
-    -- Offline shops use the NexShop<business> prefix → route them to
+    -- Offline shops use the NexdevShop<business> prefix → route them to
     -- the custom React shop UI (see openCustomerShop in client/manager_ui.lua).
-    -- Anything else (ingredient shops with NexIngredients prefix) falls
+    -- Anything else (ingredient shops with NexdevIngredients prefix) falls
     -- through to the ox_inventory shop UI as before.
-    local business = id:match('^NexShop(.+)$')
+    local business = id:match('^NexdevShop(.+)$')
     if business then
         if type(openCustomerShop) == 'function' then
             openCustomerShop(business)
         else
-            print('[nex_businesses] openCustomerShop not loaded — bundle may be stale')
+            print('[nexdev_businesses] openCustomerShop not loaded — bundle may be stale')
         end
         return
     end
