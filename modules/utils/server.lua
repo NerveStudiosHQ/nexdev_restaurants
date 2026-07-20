@@ -30,6 +30,30 @@ function Utils.notify(source, notiType, description)
     TriggerClientEvent('ox_lib:notify', source, { type = notiType, description = description })
 end
 
+-- ox_inventory's `RegisterCraftStation` export is NOT part of stock
+-- ox_inventory — it only exists in the NEXDEV-extended build this script
+-- ships with / was developed against. Guard every call so a server running
+-- stock ox_inventory logs ONE clear warning instead of hard script errors on
+-- every station registration (points still save; the craft bench simply
+-- won't be usable until the extended ox_inventory is installed).
+local warnedNoCraftExport = false
+function Utils.registerCraftStation(id, point)
+    local ok, err = pcall(function()
+        exports.ox_inventory:RegisterCraftStation(id, point)
+    end)
+    if not ok then
+        if not warnedNoCraftExport then
+            warnedNoCraftExport = true
+            print('^1[nexdev_businesses] your ox_inventory build has no RegisterCraftStation export — '
+                .. 'stations / prep areas cannot register their crafting benches. Install the '
+                .. 'NEXDEV-extended ox_inventory (the one this script was developed against) to fix this. '
+                .. 'First error: ' .. tostring(err) .. '^0')
+        end
+        return false
+    end
+    return true
+end
+
 function Utils.getRecipeItems()
     return recipeItems
 end

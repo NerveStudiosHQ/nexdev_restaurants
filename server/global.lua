@@ -3,6 +3,7 @@ itemsLoaded = false
 lib.locale()
 
 local inv = exports.ox_inventory
+local Utils = require 'modules.utils.server'
 
 
 --[[
@@ -85,7 +86,7 @@ function rebuildStation(business, stationIdx)
     station.zones = { { coords = station.coords } }
     station.slots = #items
 
-    inv:RegisterCraftStation(("Nexdev_Business_%s_%s"):format(business, Points.suffix(station, stationIdx)), station)
+    Utils.registerCraftStation(("Nexdev_Business_%s_%s"):format(business, Points.suffix(station, stationIdx)), station)
 end
 
 CreateThread(function()
@@ -153,7 +154,7 @@ CreateThread(function()
                     data.zones = { { coords = data.coords } }
                     data.slots = #data.items
 
-                    inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(k, Points.suffix(data, i)), data)
+                    Utils.registerCraftStation(("Nexdev_Crafting_%s_%s"):format(k, Points.suffix(data, i)), data)
                 end
             end
         end

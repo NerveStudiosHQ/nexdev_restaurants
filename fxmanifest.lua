@@ -30,6 +30,7 @@ client_scripts {
     'client/orders.lua',
     'client/global.lua',
     'client/setup.lua',
+    'client/zone_editor.lua',
     'client/setup_ui.lua',
     'client/admin_ui.lua',
     'client/indicators.lua',

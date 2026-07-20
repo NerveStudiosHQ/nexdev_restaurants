@@ -461,15 +461,17 @@ function ZonePage({ payload, onWalk }: { payload: SetupPayload; onWalk: () => vo
         </Row>
       </Card>
       <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 text-[12.5px] text-[#909296] leading-relaxed">
-        The corner walker closes this panel. Walk the building's footprint and press{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">E</kbd>{' '}
-        at each corner (3 minimum),{' '}
+        The zone editor closes this panel and gives you a free mouse cursor.{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">Click</kbd>{' '}
+        the ground to place each corner (3 minimum) — walls preview live as you go.{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ENTER</kbd>{' '}
+        confirms,{' '}
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">⌫</kbd>{' '}
-        to undo,{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">G</kbd>{' '}
-        to finish,{' '}
+        undoes,{' '}
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">X</kbd>{' '}
-        to cancel.
+        cancels. Hold{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">RMB</kbd>{' '}
+        to look around.
       </div>
       <div className="flex justify-end">
         <PrimaryButton
@@ -478,7 +480,7 @@ function ZonePage({ payload, onWalk }: { payload: SetupPayload; onWalk: () => vo
             onWalk();
           }}
         >
-          <Icon name="target" className="w-3.5 h-3.5" /> Start corner walker
+          <Icon name="target" className="w-3.5 h-3.5" /> Open zone editor
         </PrimaryButton>
       </div>
     </div>

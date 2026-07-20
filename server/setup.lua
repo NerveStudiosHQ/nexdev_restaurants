@@ -400,13 +400,13 @@ local function liveRegister(business, pointType, dbId, point)
         point.points = { point.coords }
         point.zones = { { coords = point.coords } }
         point.slots = #point.items
-        inv:RegisterCraftStation(("Nexdev_Business_%s_%s"):format(business, suffixedId), point)
+        Utils.registerCraftStation(("Nexdev_Business_%s_%s"):format(business, suffixedId), point)
     elseif pointType == 'crafting' then
         point.groups = cfg.Job.jobName
         point.points = { point.coords }
         point.zones = { { coords = point.coords } }
         point.slots = #point.items
-        inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(business, suffixedId), point)
+        Utils.registerCraftStation(("Nexdev_Crafting_%s_%s"):format(business, suffixedId), point)
     elseif pointType == 'stash' then
         local newId = ("NexdevBusinessStash%s%s"):format(business, suffixedId)
         inv:RegisterStash(newId, point.label, point.slots, point.weight * 1000, nil, cfg.Job.jobName, point.coords)
@@ -815,7 +815,7 @@ local function persistAndReregisterCrafting(business, dbId)
     point.points = { point.coords }
     point.zones = { { coords = point.coords } }
     point.slots = #(point.items or {})
-    inv:RegisterCraftStation(("Nexdev_Crafting_%s_%s"):format(business, ('db%s'):format(dbId)), point)
+    Utils.registerCraftStation(("Nexdev_Crafting_%s_%s"):format(business, ('db%s'):format(dbId)), point)
 
     return true
 end

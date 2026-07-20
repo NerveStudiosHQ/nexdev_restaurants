@@ -367,10 +367,15 @@ handlers.addOfflineShop = function(p)
 end
 
 handlers.setZone = function(p)
+    local business = currentBusiness
     closeSetupTool()
-    if rb_setupRunZoneWalker then
-        Wait(50)
-        rb_setupRunZoneWalker(currentBusiness, tonumber(p.thickness) or 12.0)
+    Wait(50) -- give CEF a frame to release focus before the editor grabs input
+    -- Mouse-driven zone editor (click corners, ENTER to confirm); the legacy
+    -- walk-the-corners flow stays as a fallback if the editor didn't load.
+    if rb_setupRunZoneEditor then
+        rb_setupRunZoneEditor(business, tonumber(p.thickness) or 12.0)
+    elseif rb_setupRunZoneWalker then
+        rb_setupRunZoneWalker(business, tonumber(p.thickness) or 12.0)
     end
 end
 
