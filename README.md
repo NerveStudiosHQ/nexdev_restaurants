@@ -1,0 +1,156 @@
+# nex_businesses
+
+Full-featured business management script for FiveM. Works on **ESX**, **QBCore**, and **QBox** out of the box — the script auto-detects which framework you're running. Bosses run their own restaurants, bars, and shops — set up the floor plan in-game, design menu items + recipes, hire staff via your framework's jobs, take customer orders, hand food over the counter, and run an offline shopkeeper ped when nobody is on shift.
+
+Ships with a custom React + Tailwind UI bundled and ready — no build steps, no extra dependencies. Drag, drop, start.
+
+**Author:** NEX Development | Donk
+**Frameworks:** ESX (es_extended 1.10+) · QBCore (qb-core) · QBox (qbx_core)
+**Version:** 1.1.2
+
+---
+
+## Features
+
+- **In-game setup tool** (`/setupbusiness`) — drop zones, prep stations, stashes, registers, trays, chairs, an offline shopkeeper ped, manager menu, and order counters from a tablet-style React UI. Optional `object_gizmo` integration for fine-grained placement.
+- **Custom React dashboard** (`/managebusiness`) — bosses edit menu items, prices, recipes, station assignments, paintings, and the offline shop's stock without touching SQL.
+- **Two-vector order counters** — separate customer-facing order counter and back-of-house queue terminal so the kitchen isn't standing on the customer counter.
+- **Custom offline shop UI** — purpose-built React shop (proximity-checked buys, cash/bank payment toggle, atomic stock + money handling, society auto-deposit).
+- **Persisted orders** — customer orders survive resource restarts. Money is never lost to a reboot; employees can complete pending orders after the server comes back up.
+- **Auto SQL migrations** — runs `sql.sql` on first boot and applies any new tables / columns on upgrade. No manual schema steps.
+- **Society banking** — sales deposit directly into the business's society account. ESX (`addon_account_data`), QBCore (`qb-banking` / `qb-management`), QBox (`qbx_management`), or any external banking resource — all selectable via config.
+- **Responsive UI** — `1080p / 1440p / 4K` auto-scale (crisp at every resolution).
+- **Themeable** — UI Preferences panel (default `F7`) lets each player pick a theme preset, custom accent, font scale, dispatch widget position, and animation settings. Saved per-client.
+- **Order ticket widget** — live in-restaurant dispatch panel for staff (toggle `U` / `I`, cycle `←` / `→`). Color-ramps by age so stale tickets stand out.
+- **Curated item picker** — nobody types item codes. Every recipe / prep-recipe / ingredient input is a searchable picker with item art (resource `images/` first, `ox_inventory` web images as fallback), fed by the allowed-item registry.
+- **Allowed-item registry** — seeded from `install/items.lua` into the `business_allowed_items` table on boot; admins add / remove items live in game via `/businessadmin`. The server enforces the list on every recipe write.
+- **Admin business editor** (`/businessadmin`) — list every business, create new shells, edit label / job binding / society, and delete a DB-created business (points, items, stock, orders — everything) without touching SQL. Requires ACE `nexdev_businesses.admin` (legacy `nex_businesses.admin` still honored) or `command`.
+- **Locator lines** — while browsing prep stations or placed equipment in the UI, a 3D line is drawn from the player to each point in the world; the hovered row lights up, so you always know which crafting area a menu entry refers to.
+- **Reposition without re-adding** — the setup tool's Points screen and the new "Placed equipment" tab in `/managebusiness` offer *Move here* (snap to your position) and gizmo fine-tuning on every station / stash / prep area / tray / register / counter, preserving the point's DB id so stashes and stations never orphan.
+
+---
+
+## Upgrading / event rename notice
+
+All network events, callbacks and context-menu ids were renamed from the mixed
+`nex_businesses:` / `nex_business:` / `nex:` prefixes to a single consistent
+`nexdev_businesses:` prefix (lowercase `:server:` / `:client:`). If any of your
+own resources listened to or triggered this script's events, update the prefix.
+ox_inventory stash / craft-station ids are unchanged, so no stored items are lost.
+
+---
+
+## Requirements
+
+| Resource | Minimum version |
+|---|---|
+| `oxmysql` | 2.4.0 |
+| `ox_lib` | 3.2.1 |
+| `ox_inventory` | 2.30.7 |
+| `ox_target` | latest |
+
+**Plus one of:**
+
+| Framework | Resource |
+|---|---|
+| ESX | `es_extended` (1.10+) |
+| QBCore | `qb-core` |
+| QBox | `qbx_core` |
+
+**Optional:** `object_gizmo` for fine-grained placement handles in the setup tool. The resource starts fine without it.
+
+---
+
+## Install
+
+1. Drop the resource folder into your server's resources directory. The folder name **must** be `nex_businesses`.
+2. Add to `server.cfg` — start your framework first, then the dependencies, then `nex_businesses`:
+   ```cfg
+   # one of these — whichever framework you run
+   ensure es_extended   # ESX
+   # ensure qb-core     # QBCore
+   # ensure qbx_core    # QBox
+
+   ensure oxmysql
+   ensure ox_lib
+   ensure ox_inventory
+   ensure ox_target
+   ensure nex_businesses
+   ```
+3. Open `cfg.lua` and set `Config.Society` to match your framework: `'esx'`, `'qb'`, or `'qbox'`.
+4. Start the server. The SQL tables are created automatically on first boot — no manual import needed.
+5. As an admin (ACE-allowed), run `/createbusiness` in-game and follow the prompts to register your first business.
+
+That's it. No build steps, no npm, no compiling.
+
+---
+
+## Editable files
+
+The resource is protected via the Cfx escrow system. The following Lua files are left open via `escrow_ignore` so you can tweak them to fit your server:
+
+- `cfg.lua` — main config (society banking, UI colors, keybinds, dispatch widget).
+- `locales/*` — translation strings (these are JSON, edit freely).
+- `install/items.lua` — the allowed-item seed list. Every entry names an
+  `ox_inventory` item bosses may use in recipes. Seeded into the
+  `business_allowed_items` table on boot (existing rows are never touched, so
+  in-game changes made via `/businessadmin` always win). Edit freely.
+
+Everything else is escrowed. If you need a config option exposed that isn't currently in `cfg.lua`, open a support ticket and we'll look at adding it.
+
+---
+
+## Commands
+
+| Command | Who | What |
+|---|---|---|
+| `/createbusiness` | Admin | Register a new business + bind it to one of your framework's jobs. Launches the setup tool. |
+| `/setupbusiness` | Boss (on job) | Place / edit / delete points (stations, stashes, registers, order counters, offline shop, manager menu, zone). |
+| `/managebusiness` | Boss (on job) | Open the dashboard — menu items, prep recipes, paintings, placed equipment (move / delete), offline shop, live order queue. |
+| `/businessadmin` | Admin | Admin panel — list / create / edit / delete businesses and curate the allowed-item registry. |
+
+---
+
+## Keybinds
+
+Re-bindable from FiveM's keymap menu under the `nex_businesses` resource.
+
+| Default | Action |
+|---|---|
+| `F7` | Open UI preferences. |
+| `U` | Toggle the order tickets widget. |
+| `I` | Same — alt binding. |
+| `←` | Previous ticket. |
+| `→` | Next ticket. |
+
+---
+
+## Configuration
+
+Edit `cfg.lua` — that's the only file most servers will touch.
+
+- `Config.Society` — `'esx'` (default), `'qb'` (QBCore — uses qb-banking/qb-management), `'qbox'` (QBox — uses qbx_management), or `'external'` (uses whatever resource is named in `Config.BankingExport`).
+- `Config.BankingExport` — only consulted when `Config.Society = 'external'`. The resource name whose `:addAccountMoney` / `:handleTransaction` exports should receive society deposits.
+- `Config.UI.colors` — server-wide default palette pushed to the UI at boot. Players can still override locally via UI Preferences (`F7`).
+- `Config.UI.settingsKey` — default keybind for opening UI preferences.
+- `Config.UI.dispatch.*` — order tickets widget keybinds + width.
+- `Config.DisableOfflineShops` — kill switch for the offline ped system across the whole server.
+
+Restart the resource after editing `cfg.lua` for changes to take effect.
+
+---
+
+## Support
+
+If something isn't working as expected:
+
+1. Check the server console for red errors — most issues are a missing dependency or a wrong version.
+2. Make sure the folder is named exactly `nex_businesses`.
+3. Make sure all the resources in the Requirements table are started **before** `nex_businesses`.
+4. If you're still stuck, open a ticket with your server console output + a description of what you were doing when it broke.
+
+---
+
+## Credits
+
+Built and maintained by **NEX Development | Donk**.

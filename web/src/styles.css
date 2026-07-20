@@ -1,0 +1,302 @@
+/* Inter, loaded from Google Fonts (no bundled font files). Must sit above
+   the Tailwind directives so it lands first in the emitted CSS. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Theme defaults — the design language is ported from nexdev_drugcreator's
+   Mantine-inspired dark UI: near-black surfaces, #373a40 borders, #c1c2c5
+   text, and a silver/white accent. Config.UI.colors (via theme.ts) and the
+   Settings presets overwrite these at runtime, so this block is only the
+   first-paint fallback.
+   ========================================================================== */
+:root {
+  --rb-font: 'Inter', system-ui, sans-serif;
+
+  --rb-primary: #ffffff;
+  --rb-primary-hover: #e6e6e6;
+  --rb-accent: #909296;
+  --rb-on-primary: #000000;
+
+  --rb-bg: #141517;
+  --rb-surface: #1a1b1e;
+  --rb-surface-alt: #25262b;
+  --rb-border: #373a40;
+  --rb-text: #c1c2c5;
+  --rb-text-muted: #909296;
+
+  --rb-success: #22c55e;
+  --rb-warning: #f59e0b;
+  --rb-danger: #ef4444;
+
+  --rb-primary-rgb: 255, 255, 255;
+  --rb-primary-hover-rgb: 230, 230, 230;
+  --rb-accent-rgb: 144, 146, 150;
+  --rb-bg-rgb: 20, 21, 23;
+  --rb-surface-rgb: 26, 27, 30;
+  --rb-surface-alt-rgb: 37, 38, 43;
+  --rb-border-rgb: 55, 58, 64;
+  --rb-text-rgb: 193, 194, 197;
+  --rb-text-muted-rgb: 144, 146, 150;
+  --rb-success-rgb: 34, 197, 94;
+  --rb-warning-rgb: 245, 158, 11;
+  --rb-danger-rgb: 239, 68, 68;
+
+  --rb-panel: rgba(var(--rb-bg-rgb), 0.6);
+
+  --rb-ui-scale: 1;
+  --rb-auto-scale: 1;
+}
+
+/* NUI page: transparent so the game world shows behind the overlay. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--rb-font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(var(--rb-text-rgb), 0.35);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+
+/* ==========================================================================
+   Panels & cards
+   ========================================================================== */
+
+/* Main window chrome. Solid dark surface with a hairline border and a deep
+   soft shadow — the drugcreator panel look, minus glassmorphism blur (a
+   whisper of translucency keeps the game world readable behind it). */
+.rb-glass {
+  background: rgba(var(--rb-bg-rgb), 0.94);
+  border: 1px solid rgba(var(--rb-border-rgb), 0.9);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Secondary surface — section cards, stat tiles, list rows. */
+.rb-glass-soft {
+  background: rgba(var(--rb-surface-alt-rgb), 0.6);
+  border: 1px solid rgba(var(--rb-border-rgb), 0.55);
+}
+
+/* Interactive card — like soft, plus a hover lift. */
+.rb-glass-card {
+  background: rgba(var(--rb-surface-alt-rgb), 0.6);
+  border: 1px solid rgba(var(--rb-border-rgb), 0.55);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+.rb-glass-card:hover {
+  background: rgba(var(--rb-surface-alt-rgb), 0.95);
+  border-color: rgba(var(--rb-primary-rgb), 0.35);
+}
+
+/* Full-screen dialog backdrop. */
+.rb-modal-bg {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* ==========================================================================
+   Buttons — Mantine-style: dark default, ghost, and danger variants.
+   The filled/primary look is bg-rb-gradient (Tailwind utility) which pairs
+   with --rb-on-primary for label colour (black on the silver default theme,
+   white on the coloured presets).
+   ========================================================================== */
+.rb-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgb(var(--rb-surface-alt-rgb));
+  border: 1px solid rgb(var(--rb-border-rgb));
+  color: rgb(var(--rb-text-rgb));
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.rb-glass-btn:hover {
+  background: rgba(var(--rb-border-rgb), 0.55);
+  color: #ffffff;
+}
+.rb-glass-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.rb-glass-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: rgb(var(--rb-text-muted-rgb));
+}
+.rb-glass-btn-ghost:hover {
+  background: rgba(var(--rb-surface-alt-rgb), 0.9);
+  color: rgb(var(--rb-text-rgb));
+}
+
+.rb-glass-btn-danger {
+  color: rgba(var(--rb-danger-rgb), 0.85);
+}
+.rb-glass-btn-danger:hover {
+  background: rgba(var(--rb-danger-rgb), 0.12);
+  border-color: rgba(var(--rb-danger-rgb), 0.35);
+  color: rgb(var(--rb-danger-rgb));
+}
+
+/* Label colour on the filled/primary gradient. Components historically pair
+   `bg-rb-gradient` with `text-white`; on light accents (the silver default)
+   that would vanish, so the on-primary variable wins. */
+.bg-rb-gradient,
+.bg-rb-gradient.text-white {
+  color: var(--rb-on-primary, #ffffff) !important;
+}
+
+/* ==========================================================================
+   Inputs
+   ========================================================================== */
+.rb-glass-input,
+.rb-input,
+.rb-input-sm,
+.rb-recipe-input {
+  width: 100%;
+  background: rgba(var(--rb-bg-rgb), 0.65);
+  border: 1px solid rgb(var(--rb-border-rgb));
+  border-radius: 8px;
+  color: rgb(var(--rb-text-rgb));
+  font-size: 13px;
+  padding: 0.5rem 0.75rem;
+  transition: border-color 0.12s ease;
+}
+.rb-input-sm,
+.rb-recipe-input {
+  padding: 0.35rem 0.6rem;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.rb-glass-input:focus,
+.rb-input:focus,
+.rb-input-sm:focus,
+.rb-recipe-input:focus {
+  border-color: rgba(var(--rb-primary-rgb), 0.45);
+}
+
+select.rb-glass-input,
+select.rb-input,
+select.rb-input-sm {
+  cursor: pointer;
+}
+select.rb-glass-input option,
+select.rb-input option,
+select.rb-input-sm option {
+  background: rgb(var(--rb-surface-rgb));
+  color: rgb(var(--rb-text-rgb));
+}
+
+/* ==========================================================================
+   Keyboard chips
+   ========================================================================== */
+.rb-kbd,
+.rb-mini-kbd,
+.rb-zone-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: rgb(var(--rb-surface-alt-rgb));
+  border: 1px solid rgb(var(--rb-border-rgb));
+  border-bottom-width: 2px;
+  color: rgb(var(--rb-text-rgb));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rb-mini-kbd,
+.rb-zone-kbd {
+  font-size: 10px;
+  padding: 0.05rem 0.3rem;
+}
+
+/* ==========================================================================
+   Text & scroll
+   ========================================================================== */
+
+/* Subtle accent glow on headline numbers/titles. */
+.rb-glow-text {
+  text-shadow: 0 0 14px rgba(var(--rb-primary-rgb), 0.28);
+}
+
+.rb-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.rb-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rb-scroll::-webkit-scrollbar-thumb {
+  background: rgba(var(--rb-text-rgb), 0.18);
+  border-radius: 2px;
+}
+.rb-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--rb-text-rgb), 0.32);
+}
+
+/* ==========================================================================
+   Range inputs (Settings sliders). FiveM CEF is WebKit-only.
+   ========================================================================== */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--rb-border-rgb));
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--rb-primary);
+  border: 3px solid rgb(var(--rb-surface-rgb));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease;
+}
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}

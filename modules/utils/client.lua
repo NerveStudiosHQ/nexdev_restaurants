@@ -1,0 +1,48 @@
+if not lib then return end
+
+local Utils = {}
+
+local ox_inventory = exports.ox_inventory
+
+
+function Utils.createBlip(settings)
+    if not settings then return end
+
+    local blip = AddBlipForCoord(settings.coords.x, settings.coords.y, settings.coords.z)
+    SetBlipSprite(blip, settings.id)
+    SetBlipAsShortRange(blip, true)
+    SetBlipScale(blip, settings.scale)
+    SetBlipColour(blip, settings.colour)
+    BeginTextCommandSetBlipName("STRING")
+    AddTextComponentSubstringPlayerName(settings.name)
+    EndTextCommandSetBlipName(blip)
+
+    return blip
+end
+
+function Utils.textUi(text)
+    lib.showTextUI(text, {
+        position = "left-center",
+    })
+end
+
+function Utils.hideTextUi()
+    lib.hideTextUI()
+end
+
+function Utils.firstToUpper(str)
+    return (str:gsub('^%l', string.upper))
+end
+
+
+local ExecuteCommand = ExecuteCommand
+-- If your emote has a different command then change e to your prefix
+function Utils.useEmote(emote)
+    ExecuteCommand(('e %s'):format(emote))
+end
+
+function Utils.openInventory(type, data)
+    return ox_inventory:openInventory(type, data)
+end
+
+return Utils
