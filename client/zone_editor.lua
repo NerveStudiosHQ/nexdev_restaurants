@@ -73,23 +73,27 @@ local function screenToWorldRay(sx, sy)
 end
 
 -- Raycast the cursor into the world; returns hit coords or nil.
+--
+-- MUST be the synchronous probe: this runs every frame inside the editor
+-- loop, and the async variant needs frames to resolve — waiting on it here
+-- starves the loop, which kills the cursor (SetMouseCursorActiveThisFrame
+-- has to be re-asserted every single frame), makes the preview flicker and
+-- drops clicks.
 local function cursorGroundHit()
     local sx = GetControlNormal(0, 239) -- INPUT_CURSOR_X
     local sy = GetControlNormal(0, 240) -- INPUT_CURSOR_Y
+    if sx ~= sx or sy ~= sy then return nil end -- NaN guard
+
     local origin, dir = screenToWorldRay(sx, sy)
     local dest = origin + dir * 500.0
 
     -- 1 = world geometry, 16 = objects. Ignore the player ped.
-    local handle = StartShapeTestLosProbe(origin.x, origin.y, origin.z, dest.x, dest.y, dest.z, 1 + 16, cache.ped or PlayerPedId(), 4)
-    local state, hit, coords = GetShapeTestResult(handle)
-    -- Async probe: resolve within the frame budget.
-    local tries = 0
-    while state == 1 and tries < 20 do
-        Wait(0)
-        state, hit, coords = GetShapeTestResult(handle)
-        tries += 1
-    end
-    if state == 2 and hit == 1 then return coords end
+    local handle = StartExpensiveSynchronousShapeTestLosProbe(
+        origin.x, origin.y, origin.z, dest.x, dest.y, dest.z,
+        1 + 16, cache.ped or PlayerPedId(), 4
+    )
+    local _, hit, coords = GetShapeTestResult(handle)
+    if hit == 1 then return coords end
     return nil
 end
 
@@ -137,7 +141,10 @@ function rb_setupRunZoneEditor(business, thickness)
     CreateThread(function()
         while active do
             -- RMB held = hand the mouse back to the camera for a moment.
+            -- While the cursor is active RMB reports as INPUT_CURSOR_CANCEL
+            -- (238) rather than aim (25), so check both.
             local looking = IsControlPressed(0, 25) or IsDisabledControlPressed(0, 25)
+                or IsControlPressed(0, 238) or IsDisabledControlPressed(0, 238)
 
             if not looking then
                 SetMouseCursorActiveThisFrame()
