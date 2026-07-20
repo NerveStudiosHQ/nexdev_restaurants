@@ -58,6 +58,7 @@ ui_page 'web/dist/index.html'
 files {
     'locales/*.json',
     'sql.sql',
+    'install/items.lua',
     'modules/utils/client.lua',
     'images/*.png',
     'web/dist/index.html',

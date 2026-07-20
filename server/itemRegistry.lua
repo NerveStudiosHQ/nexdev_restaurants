@@ -27,12 +27,42 @@ end
 -- Boot-time seed from install/items.lua.
 -- --------------------------------------------------------------------------
 
+-- Load install/items.lua without going through ox_lib's require — a plain
+-- LoadResourceFile + load() has no module-path resolution to trip over and
+-- surfaces the real error message when the file itself is broken.
+local function loadSeedFile()
+    local raw = LoadResourceFile(GetCurrentResourceName(), 'install/items.lua')
+    if not raw or raw == '' then
+        return nil, 'file missing or empty'
+    end
+
+    -- Defensive: strip a UTF-8 BOM if an editor re-added one; load() on a
+    -- string does not skip it the way luaL_loadfile does.
+    if raw:sub(1, 3) == '\239\187\191' then
+        raw = raw:sub(4)
+    end
+
+    local chunk, err = load(raw, '@install/items.lua')
+    if not chunk then
+        return nil, err
+    end
+
+    local ok, result = pcall(chunk)
+    if not ok then
+        return nil, result
+    end
+    if type(result) ~= 'table' then
+        return nil, ('expected the file to return a table, got %s'):format(type(result))
+    end
+    return result
+end
+
 CreateThread(function()
     while not schemaReady do Wait(100) end
 
-    local ok, seed = pcall(require, 'install.items')
-    if not ok or type(seed) ~= 'table' then
-        print('[nexdev_businesses] itemRegistry: install/items.lua missing or invalid — skipping seed')
+    local seed, err = loadSeedFile()
+    if not seed then
+        print(('[nexdev_businesses] itemRegistry: could not load install/items.lua (%s) — skipping seed'):format(tostring(err)))
         return
     end
 

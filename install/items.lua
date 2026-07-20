@@ -1,4 +1,4 @@
-﻿return {
+return {
     { name = 'kitchenknife', label = 'Kitchen Knife', category = 'tool' },
     { name = 'cleaver', label = 'Meat Cleaver', category = 'tool' },
     { name = 'blender', label = 'Blender', category = 'tool' },
