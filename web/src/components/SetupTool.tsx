@@ -251,7 +251,7 @@ export default function SetupTool({
             {page.kind === 'hub' && <HubPage payload={payload} go={(k) => setStack([{ kind: k } as Page])} />}
             {page.kind === 'place' && <PlacePage onPick={(spec) => push({ kind: 'form', spec })} />}
             {page.kind === 'form' && <PlaceForm payload={payload} spec={page.spec} onDone={pop} />}
-            {page.kind === 'zone' && <ZonePage payload={payload} onWalk={close} />}
+            {page.kind === 'zone' && <ZonePage payload={payload} />}
             {page.kind === 'points' && (
               <PointsPage payload={payload} onEdit={(point, spec) => push({ kind: 'point-edit', point, spec })} />
             )}
@@ -448,7 +448,7 @@ function PlaceForm({ payload, spec, onDone }: { payload: SetupPayload; spec: Spe
 // Zone
 // ---------------------------------------------------------------------------
 
-function ZonePage({ payload, onWalk }: { payload: SetupPayload; onWalk: () => void }) {
+function ZonePage({ payload }: { payload: SetupPayload }) {
   const [thickness, setThickness] = useState(12);
   return (
     <div className="space-y-3 max-w-[560px]">
@@ -474,12 +474,10 @@ function ZonePage({ payload, onWalk }: { payload: SetupPayload; onWalk: () => vo
         to look around.
       </div>
       <div className="flex justify-end">
-        <PrimaryButton
-          onClick={() => {
-            act({ type: 'setZone', payload: { thickness } });
-            onWalk();
-          }}
-        >
+        {/* The Lua handler closes the panel itself before starting the
+            editor — sending setupClose from here too would race it and the
+            zone action could be dropped by the setupOpen guard. */}
+        <PrimaryButton onClick={() => act({ type: 'setZone', payload: { thickness } })}>
           <Icon name="target" className="w-3.5 h-3.5" /> Open zone editor
         </PrimaryButton>
       </div>
