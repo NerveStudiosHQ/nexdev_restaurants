@@ -1,346 +1,189 @@
 -- ============================================================================
--- Business zone creator — a poly-only port of ox_lib's built-in zone creator
--- (resource/zoneCreator/client.lua, © Linden, LGPL-3.0), with the save step
--- redirected into nexdev_businesses' addPoint('zone') event instead of
--- ox_lib's file dump. ox_lib exposes no export for its creator, hence the
--- port — the controls and visuals are identical to /zone poly:
+-- Business zone creator — freecam edition.
 --
---   WASD             move the active point (grid or camera aligned)
---   R / F            raise / lower the working Z
---   Scroll           change step size
---   Shift + Scroll   change wall height
---   Space            drop the active point as a corner
---   Backspace        pick the last corner back up
---   G                cycle display mode (basic / walls / axes / full)
---   C                toggle grid vs camera-aligned movement
---   X                toggle controls (free the mouse for the camera)
---   ENTER            save (3+ corners)
---   ESC              cancel
+-- A scripted camera detaches from the player: WASD flies it around (Q/E for
+-- down/up, hold SHIFT for speed), the mouse aims it, and a crosshair raycast
+-- from the screen center picks the ground point. LMB drops a corner, RMB
+-- removes the last one, walls preview live, ENTER submits, X / ESC cancels.
 --
--- Exposes rb_setupRunZoneEditor(business, height) — called by setup_ui.lua.
+-- The saved polygon runs as a normal ox_lib poly zone at runtime (client
+-- CZone + the server-side lib.zones.poly containment check) — this file is
+-- only the authoring tool.
+--
+-- Exposes rb_setupRunZoneEditor(business, height); setup_ui.lua calls it.
 -- ============================================================================
 
-local creatorActive = false
-local controlsActive = false
-local step, xCoord, yCoord, zCoord, height
-local steps = {{0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100}, {0.25, 0.5, 1, 2.5, 5, 15, 30, 45, 60, 90, 180}}
-local points = {}
-local displayModes = {'basic', 'walls', 'axes', 'full'}
-local displayMode = 2
-local minCheck = steps[1][1] / 2
-local alignMovementWithCamera = false
+local active = false
 
 local function notify(msg, ntype)
     lib.notify({ type = ntype or 'inform', description = msg })
 end
 
-local function firstToUpper(str)
-    return (str:gsub('^%l', string.upper))
+local function rotToDir(rot)
+    local rx = math.rad(rot.x)
+    local rz = math.rad(rot.z)
+    local cosX = math.abs(math.cos(rx))
+    return vec3(-math.sin(rz) * cosX, math.cos(rz) * cosX, math.sin(rx))
 end
 
-local function updateText()
-    local text = {
-        '------ Creating Business Zone ------  \n',
-        ('Step size [Scroll]: %sm  \n'):format(steps[1][step]),
-        ('X coord [A/D]: %s  \n'):format(xCoord),
-        ('Y coord [W/S]: %s  \n'):format(yCoord),
-        ('Z coord [R/F]: %s  \n'):format(zCoord),
-        ('Height [Shift + Scroll]: %s  \n'):format(height),
-        ('Corners placed: %s (3 minimum)  \n'):format(#points),
-        ('Cycle display mode [G]: %s  \n'):format(firstToUpper(displayModes[displayMode])),
-        ('Toggle Axis mode [C]: %s  \n'):format(alignMovementWithCamera and 'Camera' or 'Grid'),
-        'Create new point - [Space]  \n',
-        'Edit last point - [Backspace]  \n',
-        'Toggle controls - [X]  \n',
-        'Save - [Enter]  \n',
-        'Cancel - [Esc]',
-    }
-
-    lib.showTextUI(table.concat(text))
+-- Crosshair raycast: from the cam straight along its forward vector.
+-- Synchronous probe on purpose — this runs every frame.
+local function crosshairGroundHit(camPos, camRot)
+    local dir = rotToDir(camRot)
+    local dest = camPos + dir * 500.0
+    local handle = StartExpensiveSynchronousShapeTestLosProbe(
+        camPos.x, camPos.y, camPos.z, dest.x, dest.y, dest.z,
+        1 + 16, cache.ped or PlayerPedId(), 4
+    )
+    local _, hit, coords = GetShapeTestResult(handle)
+    if hit == 1 then return coords end
+    return nil
 end
 
-local function round(number)
-    return number >= 0 and math.floor(number + 0.5) or math.ceil(number - 0.5)
+-- Same wall language as the runtime zone: floor edge, top edge, mid rail.
+local function drawWallEdge(a, b, h, r, g, bl, alpha)
+    DrawLine(a.x, a.y, a.z + 0.03, b.x, b.y, b.z + 0.03, r, g, bl, alpha)
+    DrawLine(a.x, a.y, a.z + h, b.x, b.y, b.z + h, r, g, bl, alpha)
+    DrawLine(a.x, a.y, a.z + h * 0.5, b.x, b.y, b.z + h * 0.5, r, g, bl, math.floor(alpha * 0.5))
 end
 
-local function drawRectangle(rec)
-    DrawPoly(rec[1].x, rec[1].y, rec[1].z, rec[2].x, rec[2].y, rec[2].z, rec[3].x, rec[3].y, rec[3].z, 255, 42, 24, 100)
-    DrawPoly(rec[2].x, rec[2].y, rec[2].z, rec[1].x, rec[1].y, rec[1].z, rec[3].x, rec[3].y, rec[3].z, 255, 42, 24, 100)
-    DrawPoly(rec[1].x, rec[1].y, rec[1].z, rec[4].x, rec[4].y, rec[4].z, rec[3].x, rec[3].y, rec[3].z, 255, 42, 24, 100)
-    DrawPoly(rec[4].x, rec[4].y, rec[4].z, rec[1].x, rec[1].y, rec[1].z, rec[3].x, rec[3].y, rec[3].z, 255, 42, 24, 100)
+local function drawCorner(p, h, isLast)
+    local r, g, b = 255, 255, 255
+    if not isLast then r, g, b = 120, 220, 140 end
+    DrawMarker(28, p.x, p.y, p.z + 0.05, 0, 0, 0, 0, 0, 0, 0.22, 0.22, 0.22, r, g, b, 180, false, false, 2, true, nil, nil, false)
+    DrawLine(p.x, p.y, p.z + 0.03, p.x, p.y, p.z + h, r, g, b, 130)
 end
 
-local function drawLines()
-    local thickness = vec(0, 0, height / 2)
-    local activeA, activeB = vec(xCoord, yCoord, zCoord) + thickness, vec(xCoord, yCoord, zCoord) - thickness
+local LOOK_SENSITIVITY = 6.0
+local BASE_SPEED = 0.55
 
-    DrawLine(activeA.x, activeA.y, activeA.z, activeB.x, activeB.y, activeB.z, 255, 42, 24, 225)
-
-    for i = 1, #points do
-        points[i] = vec(points[i].x, points[i].y, zCoord)
-        local a = points[i] + thickness
-        local b = points[i] - thickness
-        local c = (points[i + 1] and vec(points[i + 1].x, points[i + 1].y, zCoord) or points[1]) + thickness
-        local d = (points[i + 1] and vec(points[i + 1].x, points[i + 1].y, zCoord) or points[1]) - thickness
-        local e = points[i]
-        local f = (points[i + 1] and vec(points[i + 1].x, points[i + 1].y, zCoord) or points[1])
-
-        if i == #points then
-            DrawLine(a.x, a.y, a.z, b.x, b.y, b.z, 255, 42, 24, 225)
-            DrawLine(activeA.x, activeA.y, activeA.z, c.x, c.y, c.z, 255, 42, 24, 225)
-            DrawLine(activeB.x, activeB.y, activeB.z, d.x, d.y, d.z, 255, 42, 24, 225)
-            DrawLine(a.x, a.y, a.z, activeA.x, activeA.y, activeA.z, 255, 42, 24, 225)
-            DrawLine(b.x, b.y, b.z, activeB.x, activeB.y, activeB.z, 255, 42, 24, 225)
-            DrawLine(xCoord, yCoord, zCoord, f.x, f.y, f.z, 255, 42, 24, 225)
-            DrawLine(e.x, e.y, e.z, xCoord, yCoord, zCoord, 255, 42, 24, 225)
-        else
-            DrawLine(a.x, a.y, a.z, b.x, b.y, b.z, 255, 42, 24, 225)
-            DrawLine(a.x, a.y, a.z, c.x, c.y, c.z, 255, 42, 24, 225)
-            DrawLine(b.x, b.y, b.z, d.x, d.y, d.z, 255, 42, 24, 225)
-            DrawLine(e.x, e.y, e.z, f.x, f.y, f.z, 255, 42, 24, 225)
-        end
-
-        if displayMode == 2 or displayMode == 4 then
-            if i == #points then
-                drawRectangle({a, b, activeB, activeA})
-                drawRectangle({activeA, activeB, d, c})
-            else
-                drawRectangle({a, b, d, c})
-            end
-        end
-    end
-end
-
-local function getRelativePos(origin, point, theta)
-    if theta == 0.0 then return point.x, point.y end
-    local p = point - origin
-    local pX, pY = p.x, p.y
-    theta = math.rad(theta)
-    local cosTheta = math.cos(theta)
-    local sinTheta = math.sin(theta)
-    local x = math.floor(((pX * cosTheta - pY * sinTheta) + origin.x) * 100 + 0.0) / 100
-    local y = math.floor(((pX * sinTheta + pY * cosTheta) + origin.y) * 100 + 0.0) / 100
-    return x, y
-end
-
--- Finish: hand the polygon to the existing server path. Returns false when
--- the polygon isn't valid yet so the loop keeps running.
-local function saveZone(business)
-    -- The active point becomes the final corner, exactly like ox_lib.
-    local final = {}
-    for i = 1, #points do
-        final[i] = vec3(points[i].x, points[i].y, zCoord)
-    end
-    final[#final + 1] = vec3(xCoord, yCoord, zCoord)
-
-    if #final < 3 then
-        notify('Place at least 3 corners first (Space).', 'error')
-        return false
-    end
-
-    TriggerServerEvent('nexdev_businesses:server:addPoint', business, 'zone', {
-        points = final,
-        thickness = height,
-    })
-    notify('Zone submitted.', 'success')
-    return true
-end
-
-function rb_setupRunZoneEditor(business, initialHeight)
-    if creatorActive then
-        return notify('Zone creator already running.', 'error')
+function rb_setupRunZoneEditor(business, height)
+    if active then
+        return notify('Zone editor already running.', 'error')
     end
     if not business then return end
+    height = tonumber(height) or 12.0
 
-    creatorActive = true
-    controlsActive = true
+    active = true
+    local placed = {}
+    local ped = cache.ped or PlayerPedId()
 
-    step = 5
-    local coords = GetEntityCoords(cache.ped or PlayerPedId())
-    xCoord = round(coords.x) + 0.0
-    yCoord = round(coords.y) + 0.0
-    zCoord = round(coords.z) + 0.0
-    height = tonumber(initialHeight) or 12.0
-    points = {}
+    -- Start the freecam slightly above/behind the player, looking their way.
+    local startRot = GetGameplayCamRot(2)
+    local startPos = GetGameplayCamCoord() + vec3(0, 0, 2.0)
+    local cam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA',
+        startPos.x, startPos.y, startPos.z, startRot.x, 0.0, startRot.z, 60.0, false, 2)
+    SetCamActive(cam, true)
+    RenderScriptCams(true, true, 400, true, true)
+    FreezeEntityPosition(ped, true)
 
-    updateText()
+    local camPos = startPos
+    local pitch, yaw = startRot.x, startRot.z
+
+    lib.showTextUI(
+        '**Zone editor**  \n' ..
+        'WASD — fly · Q/E — down/up · SHIFT — fast  \n' ..
+        'Mouse — aim  \n' ..
+        'LMB — place corner · RMB — remove last  \n' ..
+        'ENTER — confirm (3+ corners)  \n' ..
+        'X / ESC — cancel',
+        { position = 'left-center' }
+    )
+
+    local function teardown()
+        active = false
+        lib.hideTextUI()
+        RenderScriptCams(false, true, 400, true, true)
+        DestroyCam(cam, false)
+        FreezeEntityPosition(ped, false)
+    end
 
     CreateThread(function()
-        while creatorActive do
-            Wait(0)
+        while active do
+            DisableAllControlActions(0)
+            EnableControlAction(0, 245, true) -- chat
 
-            if IsDisabledControlJustReleased(0, 73) then -- x
-                controlsActive = not controlsActive
-            end
+            -- Mouse look (disabled-control normals still carry mouse deltas).
+            local lookX = GetDisabledControlNormal(0, 1)
+            local lookY = GetDisabledControlNormal(0, 2)
+            yaw = yaw - lookX * LOOK_SENSITIVITY
+            pitch = math.max(-89.0, math.min(89.0, pitch - lookY * LOOK_SENSITIVITY))
 
-            if displayMode == 3 or displayMode == 4 then
-                if alignMovementWithCamera then
-                    local rightX, rightY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord + 2, yCoord), GetGameplayCamRot(2).z)
-                    local forwardX, forwardY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord, yCoord + 2), GetGameplayCamRot(2).z)
+            -- WASD flight relative to where the camera faces.
+            local speed = BASE_SPEED * (IsDisabledControlPressed(0, 21) and 3.0 or 1.0) -- shift
+            local forward = rotToDir(vec3(pitch, 0.0, yaw))
+            local right = rotToDir(vec3(0.0, 0.0, yaw - 90.0))
 
-                    DrawLine(xCoord, yCoord, zCoord, rightX, rightY or 0, zCoord, 0, 255, 0, 225)
-                    DrawLine(xCoord, yCoord, zCoord, forwardX, forwardY or 0, zCoord, 0, 255, 0, 225)
+            if IsDisabledControlPressed(0, 32) then camPos = camPos + forward * speed end -- w
+            if IsDisabledControlPressed(0, 33) then camPos = camPos - forward * speed end -- s
+            if IsDisabledControlPressed(0, 34) then camPos = camPos - right * speed end   -- a
+            if IsDisabledControlPressed(0, 35) then camPos = camPos + right * speed end   -- d
+            if IsDisabledControlPressed(0, 44) then camPos = camPos - vec3(0, 0, speed) end -- q down
+            if IsDisabledControlPressed(0, 38) then camPos = camPos + vec3(0, 0, speed) end -- e up
+
+            SetCamCoord(cam, camPos.x, camPos.y, camPos.z)
+            SetCamRot(cam, pitch, 0.0, yaw, 2)
+
+            -- Crosshair dot + ground hit under it.
+            DrawRect(0.5, 0.5, 0.0022, 0.0038, 255, 255, 255, 220)
+            local hover = crosshairGroundHit(camPos, vec3(pitch, 0.0, yaw))
+
+            -- Placed walls, then the segment chasing the crosshair.
+            for i = 1, #placed do
+                drawCorner(placed[i], height, i == #placed)
+                if i > 1 then
+                    drawWallEdge(placed[i - 1], placed[i], height, 120, 220, 140, 190)
                 end
-
-                DrawLine(xCoord, yCoord, zCoord, xCoord + 2, yCoord, zCoord, 0, 0, 255, 225)
-                DrawLine(xCoord, yCoord, zCoord, xCoord, yCoord + 2, zCoord, 0, 0, 255, 225)
-                DrawLine(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord + 2, 0, 0, 255, 225)
+            end
+            if #placed >= 3 then
+                drawWallEdge(placed[#placed], placed[1], height, 120, 220, 140, 70)
+            end
+            if hover then
+                DrawMarker(25, hover.x, hover.y, hover.z + 0.05, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 0.5, 255, 255, 255, 160, false, false, 2, false, nil, nil, false)
+                if #placed > 0 then
+                    drawWallEdge(placed[#placed], hover, height, 255, 255, 255, 120)
+                end
             end
 
-            drawLines()
-
-            if controlsActive then
-                DisableAllControlActions(0)
-                EnableControlAction(0, 1, true)   -- look lr
-                EnableControlAction(0, 2, true)   -- look ud
-                EnableControlAction(0, 245, true) -- chat
-
-                local change = false
-                local lStep = steps[1][step]
-
-                if IsDisabledControlJustReleased(0, 17) then -- scroll up
-                    if IsDisabledControlPressed(0, 21) then -- shift held down
-                        change = true
-                        height += lStep
-                    elseif step < 11 then
-                        change = true
-                        step += 1
-                    end
-                elseif IsDisabledControlJustReleased(0, 16) then -- scroll down
-                    if IsDisabledControlPressed(0, 21) then -- shift held down
-                        change = true
-
-                        if height - lStep > lStep then
-                            height -= lStep
-                        elseif height - lStep > 0 then
-                            height = lStep
-                        end
-                    elseif step > 1 then
-                        change = true
-                        step -= 1
-                    end
-                elseif IsDisabledControlJustReleased(0, 32) then -- w
-                    change = true
-
-                    if alignMovementWithCamera then
-                        local newX, newY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord, yCoord + lStep), GetGameplayCamRot(2).z)
-                        if math.abs(newX) < minCheck then newX = 0.0 end
-                        if math.abs(newY or 0) < minCheck then newY = 0.0 end
-                        xCoord = newX
-                        yCoord = newY
-                    else
-                        local newValue = yCoord + lStep
-                        if math.abs(newValue) < minCheck then newValue = 0.0 end
-                        yCoord = newValue
-                    end
-                elseif IsDisabledControlJustReleased(0, 33) then -- s
-                    change = true
-
-                    if alignMovementWithCamera then
-                        local newX, newY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord, yCoord - lStep), GetGameplayCamRot(2).z)
-                        if math.abs(newX) < minCheck then newX = 0.0 end
-                        if math.abs(newY or 0) < minCheck then newY = 0.0 end
-                        xCoord = newX
-                        yCoord = newY
-                    else
-                        local newValue = yCoord - lStep
-                        if math.abs(newValue) < minCheck then newValue = 0.0 end
-                        yCoord = newValue
-                    end
-                elseif IsDisabledControlJustReleased(0, 35) then -- d
-                    change = true
-
-                    if alignMovementWithCamera then
-                        local newX, newY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord + lStep, yCoord), GetGameplayCamRot(2).z)
-                        if math.abs(newX) < minCheck then newX = 0.0 end
-                        if math.abs(newY or 0) < minCheck then newY = 0.0 end
-                        xCoord = newX
-                        yCoord = newY
-                    else
-                        local newValue = xCoord + lStep
-                        if math.abs(newValue) < minCheck then newValue = 0.0 end
-                        xCoord = newValue
-                    end
-                elseif IsDisabledControlJustReleased(0, 34) then -- a
-                    change = true
-
-                    if alignMovementWithCamera then
-                        local newX, newY = getRelativePos(vec2(xCoord, yCoord), vec2(xCoord - lStep, yCoord), GetGameplayCamRot(2).z)
-                        if math.abs(newX) < minCheck then newX = 0.0 end
-                        if math.abs(newY or 0) < minCheck then newY = 0.0 end
-                        xCoord = newX
-                        yCoord = newY
-                    else
-                        local newValue = xCoord - lStep
-                        if math.abs(newValue) < minCheck then newValue = 0.0 end
-                        xCoord = newValue
-                    end
-                elseif IsDisabledControlJustReleased(0, 45) then -- r
-                    change = true
-                    local newValue = zCoord + lStep
-                    if math.abs(newValue) < minCheck then newValue = 0.0 end
-                    zCoord = newValue
-                elseif IsDisabledControlJustReleased(0, 23) then -- f
-                    change = true
-                    local newValue = zCoord - lStep
-                    if math.abs(newValue) < minCheck then newValue = 0.0 end
-                    zCoord = newValue
-                elseif IsDisabledControlJustReleased(0, 47) then -- g
-                    change = true
-
-                    if displayMode == #displayModes then
-                        displayMode = 1
-                    else
-                        displayMode += 1
-                    end
-                elseif IsDisabledControlJustReleased(0, 26) then -- c
-                    change = true
-                    alignMovementWithCamera = not alignMovementWithCamera
-                elseif IsDisabledControlJustReleased(0, 22) then -- space
-                    change = true
-                    points[#points + 1] = vec2(xCoord, yCoord)
-
-                    coords = GetEntityCoords(cache.ped or PlayerPedId())
-                    xCoord = round(coords.x) + 0.0
-                    yCoord = round(coords.y) + 0.0
-                elseif IsDisabledControlJustReleased(0, 201) then -- enter
-                    if saveZone(business) then
-                        creatorActive = false
-                        controlsActive = false
-                        lib.hideTextUI()
-                        return
-                    end
-                elseif IsDisabledControlJustReleased(0, 194) then -- backspace
-                    change = true
-
-                    if #points > 0 then
-                        xCoord = points[#points].x
-                        yCoord = points[#points].y
-                        points[#points] = nil
-                    end
-                elseif IsDisabledControlJustReleased(0, 200) then -- esc
-                    SetPauseMenuActive(false)
-                    creatorActive = false
-                    controlsActive = false
-                    lib.hideTextUI()
-                    notify('Zone editing cancelled.', 'inform')
+            if hover and IsDisabledControlJustPressed(0, 24) then -- lmb
+                placed[#placed + 1] = vec3(hover.x, hover.y, hover.z)
+            elseif IsDisabledControlJustPressed(0, 25) then -- rmb
+                if #placed > 0 then placed[#placed] = nil end
+            elseif IsDisabledControlJustPressed(0, 191) then -- enter
+                if #placed < 3 then
+                    notify('Place at least 3 corners first.', 'error')
+                else
+                    teardown()
+                    TriggerServerEvent('nexdev_businesses:server:addPoint', business, 'zone', {
+                        points = placed,
+                        thickness = height,
+                    })
+                    notify('Zone submitted.', 'success')
                     return
                 end
-
-                if change then
-                    updateText()
-                end
+            elseif IsDisabledControlJustPressed(0, 73) then -- x
+                teardown()
+                notify('Zone editing cancelled.', 'inform')
+                return
+            elseif IsDisabledControlJustPressed(0, 200) then -- esc
+                SetPauseMenuActive(false)
+                teardown()
+                notify('Zone editing cancelled.', 'inform')
+                return
             end
-        end
 
-        lib.hideTextUI()
+            Wait(0)
+        end
     end)
 end
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
-    if creatorActive then
-        creatorActive = false
+    if active then
+        active = false
         lib.hideTextUI()
+        RenderScriptCams(false, false, 0, true, true)
+        local ped = cache.ped or PlayerPedId()
+        if ped and ped ~= 0 then FreezeEntityPosition(ped, false) end
     end
 end)

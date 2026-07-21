@@ -461,17 +461,20 @@ function ZonePage({ payload }: { payload: SetupPayload }) {
         </Row>
       </Card>
       <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 text-[12.5px] text-[#909296] leading-relaxed">
-        Opens the zone creator (same controls as ox_lib's <span className="font-mono text-[#c1c2c5]">/zone poly</span>):{' '}
+        The zone editor puts you in a flying camera:{' '}
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">WASD</kbd>{' '}
-        moves the point,{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">SPACE</kbd>{' '}
-        drops a corner (3 minimum),{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">⌫</kbd>{' '}
-        picks the last one back up,{' '}
+        to fly (<kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">Q</kbd>/
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">E</kbd>{' '}
+        down/up, hold SHIFT for speed), mouse to aim.{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">LMB</kbd>{' '}
+        places a corner under the crosshair (3 minimum),{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">RMB</kbd>{' '}
+        removes the last one, walls draw live.{' '}
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ENTER</kbd>{' '}
-        saves,{' '}
+        confirms,{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">X</kbd>/
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ESC</kbd>{' '}
-        cancels. Scroll changes step size, Shift+Scroll wall height, walls preview live.
+        cancels. The saved area runs as a normal ox_lib poly zone.
       </div>
       <div className="flex justify-end">
         {/* The Lua handler closes the panel itself before starting the

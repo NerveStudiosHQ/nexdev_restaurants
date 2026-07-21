@@ -45,12 +45,18 @@ function Utils.registerCraftStation(id, point)
     return true
 end
 
--- Server-side "is this player inside the business" check. 2D ray-cast
--- point-in-polygon against the boss-drawn zone (with a generous Z band from
--- the zone height), falling back to proximity to the manager spot when no
--- zone exists yet. Replaces the old "within 10m of the manager point" gate,
--- which silently rejected dashboard actions the moment /managebusiness was
--- used away from that exact spot.
+-- Server-side "is this player inside the business" check, done the ox_lib
+-- way: the boss-drawn polygon becomes a real server-side lib.zones.poly
+-- (the zones import is shared), so containment uses the exact same
+-- glm.polygon + thickness math as the client-side zone the player sees.
+-- Zones are cached per business and rebuilt whenever the boss redraws the
+-- polygon (the points table reference changes on every pointAdded merge).
+-- Falls back to a wide radius around the manager spot when no zone exists
+-- yet. Replaces the old "within 10m of the manager point" gate, which
+-- silently rejected dashboard actions the moment /managebusiness was used
+-- away from that exact spot.
+local businessZoneCache = {}
+
 function Utils.isInsideBusiness(source, business)
     local cfg = Config.Businesses[business]
     if not cfg then return false end
@@ -59,24 +65,27 @@ function Utils.isInsideBusiness(source, business)
     if not ped or ped == 0 then return false end
     local pos = GetEntityCoords(ped)
 
-    local zone = cfg.Zone
-    if zone and type(zone.points) == 'table' and #zone.points >= 3 then
-        local pts = zone.points
-        local inside = false
-        local avgZ = 0
-        local j = #pts
-        for i = 1, #pts do
-            local pi, pj = pts[i], pts[j]
-            if (pi.y > pos.y) ~= (pj.y > pos.y)
-                and pos.x < (pj.x - pi.x) * (pos.y - pi.y) / (pj.y - pi.y) + pi.x then
-                inside = not inside
+    local zdata = cfg.Zone
+    if zdata and type(zdata.points) == 'table' and #zdata.points >= 3 then
+        local cached = businessZoneCache[business]
+        if not cached or cached.ref ~= zdata.points then
+            if cached and cached.zone then
+                pcall(function() cached.zone:remove() end)
             end
-            avgZ = avgZ + pi.z
-            j = i
+            local ok, zone = pcall(lib.zones.poly, {
+                points = zdata.points,
+                thickness = tonumber(zdata.thickness) or 12.0,
+            })
+            cached = { ref = zdata.points, zone = ok and zone or nil }
+            businessZoneCache[business] = cached
+            if not ok then
+                print(('[nexdev_businesses] failed to build server zone for %s: %s'):format(business, tostring(zone)))
+            end
         end
-        avgZ = avgZ / #pts
-        local zBand = (tonumber(zone.thickness) or 12.0) + 10.0
-        return inside and math.abs(pos.z - avgZ) <= zBand
+        if cached.zone then
+            return cached.zone:contains(pos) == true
+        end
+        return false
     end
 
     -- No zone drawn yet — fall back to a wide radius around the manager spot.
