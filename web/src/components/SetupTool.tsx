@@ -461,17 +461,17 @@ function ZonePage({ payload }: { payload: SetupPayload }) {
         </Row>
       </Card>
       <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 text-[12.5px] text-[#909296] leading-relaxed">
-        The zone editor closes this panel and gives you a free mouse cursor.{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">Click</kbd>{' '}
-        the ground to place each corner (3 minimum) — walls preview live as you go.{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ENTER</kbd>{' '}
-        confirms,{' '}
+        Opens the zone creator (same controls as ox_lib's <span className="font-mono text-[#c1c2c5]">/zone poly</span>):{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">WASD</kbd>{' '}
+        moves the point,{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">SPACE</kbd>{' '}
+        drops a corner (3 minimum),{' '}
         <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">⌫</kbd>{' '}
-        undoes,{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">X</kbd>{' '}
-        cancels. Hold{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">RMB</kbd>{' '}
-        to look around.
+        picks the last one back up,{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ENTER</kbd>{' '}
+        saves,{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ESC</kbd>{' '}
+        cancels. Scroll changes step size, Shift+Scroll wall height, walls preview live.
       </div>
       <div className="flex justify-end">
         {/* The Lua handler closes the panel itself before starting the

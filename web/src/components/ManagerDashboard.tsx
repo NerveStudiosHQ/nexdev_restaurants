@@ -362,8 +362,11 @@ function ItemEditor({
 
   const menuType = payload.menuTypes.find((m) => m.value === item.type);
   const slotCount = menuType?.amount ?? 0;
-  const pool = payload.ingredients.filter((i) => i.type === (item.type === 'drink' ? 'drink' : 'food'));
-  const poolAll = pool.length > 0 ? pool : payload.ingredients;
+  // Offer the WHOLE curated registry. The old food/drink foodType filter
+  // predates the registry and starves the pool on servers where items don't
+  // carry ox foodType tags (e.g. only mustard shows). The picker's category
+  // chips handle narrowing instead.
+  const poolAll = payload.ingredients;
 
   // Recipe map → per-slot array (Lua expects an ordered array sized slotCount).
   const initialSlots = useMemo(() => {
