@@ -105,6 +105,13 @@ end)
 -- invalidated on every registry mutation and refreshed lazily.
 -- --------------------------------------------------------------------------
 
+-- oxmysql returns TINYINT(1) columns as Lua BOOLEANS, not numbers — a plain
+-- `hidden == 0` check is never true for `false` and silently empties the
+-- whole allowed set. Normalize both representations here.
+local function isHiddenRow(v)
+    return v == 1 or v == true
+end
+
 -- Global on purpose: called from modules/utils/server.lua and server/setup.lua.
 function IsAllowedBusinessItem(name)
     if type(name) ~= 'string' then return false end
@@ -112,7 +119,7 @@ function IsAllowedBusinessItem(name)
         allowedSet = {}
         local rows = db.getAllowedItems()
         for i = 1, #rows do
-            if rows[i].hidden == 0 then
+            if not isHiddenRow(rows[i].hidden) then
                 allowedSet[rows[i].name] = true
             end
         end
@@ -131,7 +138,7 @@ local function resolveAll(includeHidden)
 
     for i = 1, #rows do
         local r = rows[i]
-        local hidden = r.hidden == 1
+        local hidden = isHiddenRow(r.hidden)
         if includeHidden or not hidden then
             local ox = oxItems[r.name]
             local foodType = ox and ox.foodType
