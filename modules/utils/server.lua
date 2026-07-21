@@ -6,9 +6,11 @@ local imageWhitelist = {
 	hosts = {
 		['ibb.co'] = true,
 		['i.postimg.cc'] = true,
-		['r2.fivemanage.com'] = true
+		['r2.fivemanage.com'] = true,
+		['api.fivemanage.com'] = true, -- newer fivemanage upload URLs
+		['cdn.fivemanage.com'] = true,
 	},
-	fileTypes = { ['.png'] = true, ['.apng'] = true, ['.webp'] = true }
+	fileTypes = { ['.png'] = true, ['.apng'] = true, ['.webp'] = true, ['.jpg'] = true, ['.jpeg'] = true }
 }
 
 function Utils.ValidUrl(url)
@@ -41,6 +43,49 @@ BusinessCraftStations = BusinessCraftStations or {}
 function Utils.registerCraftStation(id, point)
     BusinessCraftStations[id] = point
     return true
+end
+
+-- Server-side "is this player inside the business" check. 2D ray-cast
+-- point-in-polygon against the boss-drawn zone (with a generous Z band from
+-- the zone height), falling back to proximity to the manager spot when no
+-- zone exists yet. Replaces the old "within 10m of the manager point" gate,
+-- which silently rejected dashboard actions the moment /managebusiness was
+-- used away from that exact spot.
+function Utils.isInsideBusiness(source, business)
+    local cfg = Config.Businesses[business]
+    if not cfg then return false end
+
+    local ped = GetPlayerPed(source)
+    if not ped or ped == 0 then return false end
+    local pos = GetEntityCoords(ped)
+
+    local zone = cfg.Zone
+    if zone and type(zone.points) == 'table' and #zone.points >= 3 then
+        local pts = zone.points
+        local inside = false
+        local avgZ = 0
+        local j = #pts
+        for i = 1, #pts do
+            local pi, pj = pts[i], pts[j]
+            if (pi.y > pos.y) ~= (pj.y > pos.y)
+                and pos.x < (pj.x - pi.x) * (pos.y - pi.y) / (pj.y - pi.y) + pi.x then
+                inside = not inside
+            end
+            avgZ = avgZ + pi.z
+            j = i
+        end
+        avgZ = avgZ / #pts
+        local zBand = (tonumber(zone.thickness) or 12.0) + 10.0
+        return inside and math.abs(pos.z - avgZ) <= zBand
+    end
+
+    -- No zone drawn yet — fall back to a wide radius around the manager spot.
+    local mc = cfg.Job and cfg.Job.managerCoords and cfg.Job.managerCoords.coords
+    if mc then
+        return #(pos - vector3(mc.x, mc.y, mc.z)) <= 30.0
+    end
+
+    return false
 end
 
 function Utils.getRecipeItems()

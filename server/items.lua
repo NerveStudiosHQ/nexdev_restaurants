@@ -50,8 +50,10 @@ end
 
 
 local function itemChecks(src, name, desc, image)
-    if not name or not desc or not image then return end
-    if name == "" or desc == "" or image == "" then return end
+    if not name or not desc or not image
+        or name == "" or desc == "" or image == "" then
+        return Utils.notify(src, 'error', 'Name, description and image URL are all required.')
+    end
 
     if #name > 40 then return Utils.notify(src, 'error', locale('imageNameLong')) end
     if #desc > 200 then return Utils.notify(src, 'error', locale('imageDescLong')) end
@@ -63,16 +65,25 @@ local function itemChecks(src, name, desc, image)
     return true
 end
 
+-- Boss grade + physically at the business. The old check demanded the
+-- player stand within 10m of the manager SPOT, which silently rejected
+-- every dashboard action once /managebusiness could be opened from
+-- anywhere in the zone — now the zone itself is the boundary.
 local function secureChecks(src, business)
-    local cfg = Config.Businesses[business]
-    local coords = GetEntityCoords(GetPlayerPed(src))
-    local bCoords = cfg.Job.managerCoords.coords
-
-    if #(coords - bCoords) > 10 then return false end
+    if not Utils.isInsideBusiness(src, business) then
+        Utils.notify(src, 'error', 'You need to be at the business to do that.')
+        return false
+    end
 
     -- Top grade for this business's job is resolved live from ESX, not
     -- whatever was typed at /createbusiness time.
-    return Utils.isBusinessBoss(src, cfg.Job.jobName, cfg.Job.grade)
+    local cfg = Config.Businesses[business]
+    if not Utils.isBusinessBoss(src, cfg.Job.jobName, cfg.Job.grade) then
+        Utils.notify(src, 'error', "You aren't authorized to manage items.")
+        return false
+    end
+
+    return true
 end
 
 -- Pulls one item from SQL and tacks on computed nutrition. Replaces every
@@ -131,6 +142,7 @@ RegisterNetEvent('nexdev_businesses:server:CreatItem', function(data)
     -- new item's edit screen. Coworkers pick it up on their next manager
     -- menu open (which always re-fetches from SQL).
     TriggerClientEvent('nexdev_businesses:client:AddItem', src, data.business, id, itemData)
+    Utils.notify(src, 'success', ('Item "%s" created'):format(itemData.label or data.name))
 end)
 
 lib.callback.register('nexdev_businesses:server:setStation', function(source, business, id, station)
