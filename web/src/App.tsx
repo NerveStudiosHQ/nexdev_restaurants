@@ -14,8 +14,9 @@ import CustomerShop from './components/CustomerShop';
 import ManagerDashboard from './components/ManagerDashboard';
 import SetupTool from './components/SetupTool';
 import AdminPanel from './components/AdminPanel';
+import CraftPanel from './components/CraftPanel';
 import type {
-  AdminPayload, AlertPayload, ContextPayload, CustomerShopPayload,
+  AdminPayload, AlertPayload, ContextPayload, CraftPayload, CustomerShopPayload,
   DashboardPayload, DispatchOrder, InputPayload, SetupPayload,
 } from './types';
 
@@ -30,6 +31,7 @@ export default function App() {
   const [setupTool, setSetupTool] = useState<SetupPayload | null>(null);
   const [customerShop, setCustomerShop] = useState<CustomerShopPayload | null>(null);
   const [adminPanel, setAdminPanel] = useState<AdminPayload | null>(null);
+  const [craftPanel, setCraftPanel] = useState<CraftPayload | null>(null);
 
   const [orders, setOrders] = useState<DispatchOrder[]>([]);
   const [dispatchVisible, setDispatchVisible] = useState(false);
@@ -64,6 +66,8 @@ export default function App() {
   useNuiMessage('openAdminPanel', useCallback((d: AdminPayload) => setAdminPanel(d), []));
   useNuiMessage('updateAdminPanel', useCallback((d: AdminPayload) => setAdminPanel(d), []));
   useNuiMessage('closeAdminPanel', useCallback(() => setAdminPanel(null), []));
+  useNuiMessage('openCraftPanel', useCallback((d: CraftPayload) => setCraftPanel(d), []));
+  useNuiMessage('closeCraftPanel', useCallback(() => setCraftPanel(null), []));
 
   // ---- Dispatch ----
   useNuiMessage('dispatchAdd', useCallback((order: DispatchOrder) => {
@@ -109,6 +113,7 @@ export default function App() {
       } else if (alert) window.dispatchEvent(new CustomEvent('nex-alert-cancel'));
       else if (input) window.dispatchEvent(new CustomEvent('nex-input-cancel'));
       else if (context) window.dispatchEvent(new CustomEvent('nex-context-escape'));
+      else if (craftPanel) window.dispatchEvent(new CustomEvent('nex-craft-escape'));
       else if (adminPanel) window.dispatchEvent(new CustomEvent('nex-admin-escape'));
       else if (setupTool) window.dispatchEvent(new CustomEvent('nex-setup-escape'));
       else if (dashboard) window.dispatchEvent(new CustomEvent('nex-dashboard-escape'));
@@ -116,7 +121,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen, alert, input, context, adminPanel, setupTool, dashboard, customerShop]);
+  }, [settingsOpen, alert, input, context, craftPanel, adminPanel, setupTool, dashboard, customerShop]);
 
   // Cache payloads briefly so panels can fade out before unmounting.
   const ctxCached = useDelayedUnmount(context, FADE_MS);
@@ -126,6 +131,7 @@ export default function App() {
   const setupCached = useDelayedUnmount(setupTool, FADE_MS);
   const shopCached = useDelayedUnmount(customerShop, FADE_MS);
   const adminCached = useDelayedUnmount(adminPanel, FADE_MS);
+  const craftCached = useDelayedUnmount(craftPanel, FADE_MS);
   const settingsCached = useDelayedUnmount(settingsOpen ? true : null, FADE_MS);
 
   return (
@@ -157,6 +163,10 @@ export default function App() {
 
       {adminCached && (
         <AdminPanel payload={adminCached} visible={!!adminPanel && !settingsOpen} onClose={() => setAdminPanel(null)} />
+      )}
+
+      {craftCached && (
+        <CraftPanel payload={craftCached} visible={!!craftPanel} onClose={() => setCraftPanel(null)} />
       )}
 
       {ctxCached && (

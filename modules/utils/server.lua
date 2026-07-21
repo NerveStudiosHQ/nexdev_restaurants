@@ -30,27 +30,16 @@ function Utils.notify(source, notiType, description)
     TriggerClientEvent('ox_lib:notify', source, { type = notiType, description = description })
 end
 
--- ox_inventory's `RegisterCraftStation` export is NOT part of stock
--- ox_inventory — it only exists in the NEXDEV-extended build this script
--- ships with / was developed against. Guard every call so a server running
--- stock ox_inventory logs ONE clear warning instead of hard script errors on
--- every station registration (points still save; the craft bench simply
--- won't be usable until the extended ox_inventory is installed).
-local warnedNoCraftExport = false
+-- Standalone crafting: stations/prep areas no longer register ox_inventory
+-- craft benches (that needed a modified ox_inventory build). Registration
+-- now just stores the point in a server-side registry; server/crafting.lua
+-- serves the recipes to the custom React bench and does the ingredient /
+-- output work through STOCK ox_inventory exports (Search/RemoveItem/AddItem).
+-- The `point` table is stored by reference, so rebuildStation and the prep
+-- recipe editors updating `point.items` are picked up automatically.
+BusinessCraftStations = BusinessCraftStations or {}
 function Utils.registerCraftStation(id, point)
-    local ok, err = pcall(function()
-        exports.ox_inventory:RegisterCraftStation(id, point)
-    end)
-    if not ok then
-        if not warnedNoCraftExport then
-            warnedNoCraftExport = true
-            print('^1[nexdev_businesses] your ox_inventory build has no RegisterCraftStation export — '
-                .. 'stations / prep areas cannot register their crafting benches. Install the '
-                .. 'NEXDEV-extended ox_inventory (the one this script was developed against) to fix this. '
-                .. 'First error: ' .. tostring(err) .. '^0')
-        end
-        return false
-    end
+    BusinessCraftStations[id] = point
     return true
 end
 

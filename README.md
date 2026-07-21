@@ -22,6 +22,13 @@ Ships with a custom React + Tailwind UI bundled and ready — no build steps, no
 - **Responsive UI** — `1080p / 1440p / 4K` auto-scale (crisp at every resolution).
 - **Themeable** — UI Preferences panel (default `F7`) lets each player pick a theme preset, custom accent, font scale, dispatch widget position, and animation settings. Saved per-client.
 - **Order ticket widget** — live in-restaurant dispatch panel for staff (toggle `U` / `I`, cycle `←` / `→`). Color-ramps by age so stale tickets stand out.
+- **Standalone crafting** — stations and prep areas open a built-in craft
+  panel (live have/need counts, quantity, progress) instead of ox_inventory
+  craft benches, so **stock ox_inventory works** — no modified build needed.
+  Outputs are real ox_inventory items: boss-created menu items are handed out
+  as `business_tempitem` with their custom label/image/description metadata.
+  Sub-1 ingredient quantities (e.g. `kitchenknife:0.01`) act as tools —
+  required in the inventory but not consumed.
 - **Curated item picker** — nobody types item codes. Every recipe / prep-recipe / ingredient input is a searchable picker with item art (resource `images/` first, `ox_inventory` web images as fallback), fed by the allowed-item registry.
 - **Allowed-item registry** — seeded from `install/items.lua` into the `business_allowed_items` table on boot; admins add / remove items live in game via `/businessadmin`. The server enforces the list on every recipe write.
 - **Admin business editor** (`/businessadmin`) — list every business, create new shells, edit label / job binding / society, and delete a DB-created business (points, items, stock, orders — everything) without touching SQL. Requires ACE `nexdev_businesses.admin` or `command`.
@@ -106,6 +113,10 @@ The resource is protected via the Cfx escrow system. The following Lua files are
   `ox_inventory` item bosses may use in recipes. Seeded into the
   `business_allowed_items` table on boot (existing rows are never touched, so
   in-game changes made via `/businessadmin` always win). Edit freely.
+- `install/ox_items.lua` — ox_inventory **item definitions** for everything in
+  the seed list. Paste the block into `ox_inventory/data/items.lua` (items must
+  exist in ox_inventory or the registry hides them from the pickers), and copy
+  `images/*.png` into `ox_inventory/web/images/` for the inventory icons.
 
 Everything else is escrowed. If you need a config option exposed that isn't currently in `cfg.lua`, open a support ticket and we'll look at adding it.
 

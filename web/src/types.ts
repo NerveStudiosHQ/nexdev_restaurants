@@ -366,6 +366,36 @@ export interface AdminPayload {
   registry: RegistryItem[];
 }
 
+// ----------------------------------------------------------------------------
+// Standalone crafting panel — replaces ox_inventory craft benches. Lua sends
+// openCraftPanel with the station's recipes plus the player's carry counts;
+// crafts round-trip through the craftItem NUI callback.
+// ----------------------------------------------------------------------------
+
+export interface CraftIngredient {
+  name: string;
+  label: string;
+  need: number;
+  tool: boolean;          // qty < 1 — must be carried, not consumed
+}
+
+export interface CraftEntry {
+  index: number;
+  label: string;
+  output: string;
+  imageUrl?: string | null;
+  count: number;
+  duration: number;       // ms per craft
+  ingredients: CraftIngredient[];
+}
+
+export interface CraftPayload {
+  id: string;
+  label: string;
+  entries: CraftEntry[];
+  counts: Record<string, number>;
+}
+
 export interface AdminAction {
   type:
     | 'createBusiness'
