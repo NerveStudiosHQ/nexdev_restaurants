@@ -26,18 +26,59 @@ local function rotToDir(rot)
     return vec3(-math.sin(rz) * cosX, math.cos(rz) * cosX, math.sin(rx))
 end
 
--- Crosshair raycast: from the cam straight along its forward vector.
--- Synchronous probe on purpose — this runs every frame.
+-- Crosshair raycast, pipelined: try the synchronous probe first; when the
+-- engine reports it as still pending (it can, despite the name), fall back
+-- to carrying an async probe across frames — the hover point then lags one
+-- frame, which is invisible in practice but never leaves us blind.
+local pendingRay = nil
+local lastHit = nil
+
 local function crosshairGroundHit(camPos, camRot)
+    -- Resolve a carried-over async probe first.
+    if pendingRay then
+        local state, hit, coords = GetShapeTestResult(pendingRay)
+        if state == 2 then
+            lastHit = hit == 1 and coords or nil
+            pendingRay = nil
+        else
+            return lastHit
+        end
+    end
+
     local dir = rotToDir(camRot)
     local dest = camPos + dir * 500.0
+    local ped = cache.ped or PlayerPedId()
+
     local handle = StartExpensiveSynchronousShapeTestLosProbe(
         camPos.x, camPos.y, camPos.z, dest.x, dest.y, dest.z,
-        1 + 16, cache.ped or PlayerPedId(), 4
+        1 + 16, ped, 4
     )
-    local _, hit, coords = GetShapeTestResult(handle)
-    if hit == 1 then return coords end
-    return nil
+    local state, hit, coords = GetShapeTestResult(handle)
+    if state == 2 then
+        lastHit = hit == 1 and coords or nil
+    else
+        -- Sync probe didn't resolve this frame — queue an async one instead.
+        pendingRay = StartShapeTestLosProbe(
+            camPos.x, camPos.y, camPos.z, dest.x, dest.y, dest.z,
+            1 + 16, ped, 4
+        )
+    end
+    return lastHit
+end
+
+-- Mouse buttons across every alias the engine may report while all controls
+-- are disabled (attack / vehicle-attack / melee variants) — one bind being
+-- swallowed no longer kills clicking.
+local LMB_CONTROLS = { 24, 69, 92, 106, 142, 257 }
+local RMB_CONTROLS = { 25, 70, 114 }
+
+local function justPressed(list)
+    for i = 1, #list do
+        if IsDisabledControlJustPressed(0, list[i]) or IsControlJustPressed(0, list[i]) then
+            return true
+        end
+    end
+    return false
 end
 
 -- Same wall language as the runtime zone: floor edge, top edge, mid rail.
@@ -92,7 +133,10 @@ function rb_setupRunZoneEditor(business, height)
 
     local function teardown()
         active = false
+        pendingRay = nil
+        lastHit = nil
         lib.hideTextUI()
+        ClearFocus()
         RenderScriptCams(false, true, 400, true, true)
         DestroyCam(cam, false)
         FreezeEntityPosition(ped, false)
@@ -124,6 +168,11 @@ function rb_setupRunZoneEditor(business, height)
             SetCamCoord(cam, camPos.x, camPos.y, camPos.z)
             SetCamRot(cam, pitch, 0.0, yaw, 2)
 
+            -- Stream world collision around the CAMERA, not the frozen ped —
+            -- without this, flying away from the player unloads collision and
+            -- the crosshair raycast stops hitting anything (clicks go dead).
+            SetFocusPosAndVel(camPos.x, camPos.y, camPos.z, 0.0, 0.0, 0.0)
+
             -- Crosshair dot + ground hit under it.
             DrawRect(0.5, 0.5, 0.0022, 0.0038, 255, 255, 255, 220)
             local hover = crosshairGroundHit(camPos, vec3(pitch, 0.0, yaw))
@@ -145,9 +194,13 @@ function rb_setupRunZoneEditor(business, height)
                 end
             end
 
-            if hover and IsDisabledControlJustPressed(0, 24) then -- lmb
-                placed[#placed + 1] = vec3(hover.x, hover.y, hover.z)
-            elseif IsDisabledControlJustPressed(0, 25) then -- rmb
+            if justPressed(LMB_CONTROLS) then -- lmb
+                if hover then
+                    placed[#placed + 1] = vec3(hover.x, hover.y, hover.z)
+                else
+                    notify('No surface under the crosshair — aim at the ground.', 'error')
+                end
+            elseif justPressed(RMB_CONTROLS) then -- rmb
                 if #placed > 0 then placed[#placed] = nil end
             elseif IsDisabledControlJustPressed(0, 191) then -- enter
                 if #placed < 3 then
@@ -182,6 +235,7 @@ AddEventHandler('onResourceStop', function(res)
     if active then
         active = false
         lib.hideTextUI()
+        ClearFocus()
         RenderScriptCams(false, false, 0, true, true)
         local ped = cache.ped or PlayerPedId()
         if ped and ped ~= 0 then FreezeEntityPosition(ped, false) end
