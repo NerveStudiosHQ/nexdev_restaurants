@@ -35,10 +35,12 @@ local lastHit = nil
 
 local function crosshairGroundHit(camPos, camRot)
     -- Resolve a carried-over async probe first.
+    -- NOTE: `hit` comes back as a BOOLEAN in Lua (comparing it to 1 is never
+    -- true and made every ray "miss") — hence the truthy/0 check.
     if pendingRay then
         local state, hit, coords = GetShapeTestResult(pendingRay)
         if state == 2 then
-            lastHit = hit == 1 and coords or nil
+            lastHit = (hit and hit ~= 0) and coords or nil
             pendingRay = nil
         else
             return lastHit
@@ -55,7 +57,7 @@ local function crosshairGroundHit(camPos, camRot)
     )
     local state, hit, coords = GetShapeTestResult(handle)
     if state == 2 then
-        lastHit = hit == 1 and coords or nil
+        lastHit = (hit and hit ~= 0) and coords or nil
     else
         -- Sync probe didn't resolve this frame — queue an async one instead.
         pendingRay = StartShapeTestLosProbe(
