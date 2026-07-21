@@ -41,18 +41,20 @@ function Utils.useEmote(emote)
     ExecuteCommand(('e %s'):format(emote))
 end
 
-function Utils.openInventory(type, data)
+function Utils.openInventory(invType, data)
     -- Crafting no longer opens an ox_inventory bench — it routes to the
     -- standalone React craft panel (client/crafting.lua). Stashes, trays and
     -- shops still go through ox_inventory as before.
-    if type == 'crafting' then
+    -- NOTE: the parameter must NOT be called `type` — that shadows Lua's
+    -- type() builtin and turns the table check below into a crash.
+    if invType == 'crafting' then
         local id = type(data) == 'table' and data.id or data
         if rb_openCraftPanel then
             return rb_openCraftPanel(id)
         end
         return false
     end
-    return ox_inventory:openInventory(type, data)
+    return ox_inventory:openInventory(invType, data)
 end
 
 return Utils
