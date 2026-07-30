@@ -165,7 +165,7 @@ end
 local function gatherIngredients(banned)
     banned = banned or {}
     local out = {}
-    local allowed = lib.callback.await('nexdev_businesses:server:getAllowedItems', false) or {}
+    local allowed = lib.callback.await('nexdev_restaurants:server:getAllowedItems', false) or {}
     for i = 1, #allowed do
         local it = allowed[i]
         if not banned[it.name] then
@@ -241,7 +241,7 @@ end
 --   { exists = bool, isOpen = bool }
 -- exists is true when setupOfflineShop succeeded for this business.
 local function fetchServerShopState(business)
-    local shops = lib.callback.await('nexdev_businesses:server:getOfflineShops', false) or {}
+    local shops = lib.callback.await('nexdev_restaurants:server:getOfflineShops', false) or {}
     local s = shops[business]
     return {
         exists = s ~= nil,
@@ -277,14 +277,14 @@ end
 -- await synchronously from within a NUI handler thread.
 local function fetchItems(business)
     return lib.callback.await(
-        'nexdev_businesses:server:GetAllBusinessItems', false, business
+        'nexdev_restaurants:server:GetAllBusinessItems', false, business
     ) or {}
 end
 
 local function fetchPrepStations(business)
     if not isManager then return {} end
     return lib.callback.await(
-        'nexdev_businesses:server:listPrepStations', false, business
+        'nexdev_restaurants:server:listPrepStations', false, business
     ) or {}
 end
 
@@ -356,7 +356,7 @@ local function buildPayload(business)
         -- Boss-placed points for the dashboard's Points tab — lets managers
         -- reposition / delete gear from /managebusiness without re-adding.
         -- Server callback is isBoss-gated, same auth as the setup tool.
-        points         = (isManager and lib.callback.await('nexdev_businesses:server:listPoints', false, business)) or {},
+        points         = (isManager and lib.callback.await('nexdev_restaurants:server:listPoints', false, business)) or {},
         gizmoAvailable = GetResourceState('object_gizmo') == 'started',
         shop         = gatherShop(biz, serverShopState),
         -- Tri-state shop status — replaces the old "any offlineshop point
@@ -458,7 +458,7 @@ local handlers = {}
 
 handlers.toggleAvailability = function(business, p)
     local _, _ = lib.callback.await(
-        'nexdev_businesses:server:ToggleAvailability', false, business, p.id
+        'nexdev_restaurants:server:ToggleAvailability', false, business, p.id
     )
     refreshDashboard(business)
 end
@@ -471,29 +471,29 @@ handlers.editItem = function(business, p)
         desc     = p.desc,
         image    = p.image,
     }
-    lib.callback.await('nexdev_businesses:server:editItem', false, data)
+    lib.callback.await('nexdev_restaurants:server:editItem', false, data)
     refreshDashboard(business)
 end
 
 handlers.setRecipe = function(business, p)
     -- React sends a per-slot array of ingredient names (or empty strings),
     -- matching the array shape lib.inputDialog used to return.
-    lib.callback.await('nexdev_businesses:server:SetRecipe', false, business, p.id, p.recipe)
+    lib.callback.await('nexdev_restaurants:server:SetRecipe', false, business, p.id, p.recipe)
     refreshDashboard(business)
 end
 
 handlers.setStation = function(business, p)
-    lib.callback.await('nexdev_businesses:server:setStation', false, business, p.id, p.stations)
+    lib.callback.await('nexdev_restaurants:server:setStation', false, business, p.id, p.stations)
     refreshDashboard(business)
 end
 
 handlers.setEmote = function(business, p)
-    lib.callback.await('nexdev_businesses:server:SetEmote', false, business, p.id, p.emote)
+    lib.callback.await('nexdev_restaurants:server:SetEmote', false, business, p.id, p.emote)
     refreshDashboard(business)
 end
 
 handlers.setPrice = function(business, p)
-    lib.callback.await('nexdev_businesses:server:changePrice', false, business, p.id, p.price)
+    lib.callback.await('nexdev_restaurants:server:changePrice', false, business, p.id, p.price)
     refreshDashboard(business)
 end
 
@@ -502,24 +502,24 @@ handlers.setNutrition = function(business, p)
     -- trailing nil isn't dropped by callback arg packing). Match it.
     local payload = p.amount
     if payload == nil then payload = false end
-    lib.callback.await('nexdev_businesses:server:setNutritionAmount', false, business, p.id, payload)
+    lib.callback.await('nexdev_restaurants:server:setNutritionAmount', false, business, p.id, payload)
     refreshDashboard(business)
 end
 
 handlers.setAlcohol = function(business, p)
     local payload = p.amount
     if payload == nil then payload = false end
-    lib.callback.await('nexdev_businesses:server:setAlcoholAmount', false, business, p.id, payload)
+    lib.callback.await('nexdev_restaurants:server:setAlcoholAmount', false, business, p.id, payload)
     refreshDashboard(business)
 end
 
 handlers.deleteItem = function(business, p)
-    lib.callback.await('nexdev_businesses:server:deleteItem', false, business, p.id)
+    lib.callback.await('nexdev_restaurants:server:deleteItem', false, business, p.id)
     refreshDashboard(business)
 end
 
 handlers.createItem = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:CreatItem', {
+    TriggerServerEvent('nexdev_restaurants:server:CreatItem', {
         business = business,
         name     = p.name,
         desc     = p.desc,
@@ -532,13 +532,13 @@ handlers.createItem = function(business, p)
 end
 
 handlers.setPaintingUrl = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:SetImage', business, p.id, p.url)
+    TriggerServerEvent('nexdev_restaurants:server:SetImage', business, p.id, p.url)
     Wait(150)
     refreshDashboard(business)
 end
 
 handlers.resetPainting = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:ResetImage', business, p.id)
+    TriggerServerEvent('nexdev_restaurants:server:ResetImage', business, p.id)
     Wait(150)
     refreshDashboard(business)
 end
@@ -557,7 +557,7 @@ end
 
 handlers.shopMasterToggle = function(business, p)
     local success = lib.callback.await(
-        'nexdev_businesses:server:setOfflineShopEnabled', false, business,
+        'nexdev_restaurants:server:setOfflineShopEnabled', false, business,
         p.enabled and true or false
     )
     -- Mirror the change locally so the dashboard reflects it instantly even
@@ -578,9 +578,9 @@ handlers.shopOpenToggle = function(business, p)
     if biz and biz.shop then biz.shop.inuse = p.open and true or false end
 
     if p.open then
-        TriggerServerEvent('nexdev_businesses:server:openOfflineShop', business)
+        TriggerServerEvent('nexdev_restaurants:server:openOfflineShop', business)
     else
-        TriggerServerEvent('nexdev_businesses:server:closeOfflineShop', business)
+        TriggerServerEvent('nexdev_restaurants:server:closeOfflineShop', business)
     end
     Wait(150)
     refreshDashboard(business)
@@ -599,7 +599,7 @@ handlers.shopInventory = function() end
 -- this entrypoint don't crash.
 
 handlers.addPrepRecipe = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:addPrepRecipe', business, p.stationDbId, {
+    TriggerServerEvent('nexdev_restaurants:server:addPrepRecipe', business, p.stationDbId, {
         name        = p.name,
         ingredients = p.ingredients,
         count       = p.count,
@@ -610,7 +610,7 @@ handlers.addPrepRecipe = function(business, p)
 end
 
 handlers.editPrepRecipe = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:editPrepRecipe', business, p.stationDbId, p.idx, {
+    TriggerServerEvent('nexdev_restaurants:server:editPrepRecipe', business, p.stationDbId, p.idx, {
         name        = p.name,
         ingredients = p.ingredients,
         count       = p.count,
@@ -621,7 +621,7 @@ handlers.editPrepRecipe = function(business, p)
 end
 
 handlers.deletePrepRecipe = function(business, p)
-    TriggerServerEvent('nexdev_businesses:server:removePrepRecipe', business, p.stationDbId, p.idx)
+    TriggerServerEvent('nexdev_restaurants:server:removePrepRecipe', business, p.stationDbId, p.idx)
     Wait(150)
     refreshDashboard(business)
 end
@@ -642,7 +642,7 @@ end
 
 handlers.deletePoint = function(business, p)
     if not p.type or not p.id then return end
-    TriggerServerEvent('nexdev_businesses:server:removePoint', business, p.type, p.id)
+    TriggerServerEvent('nexdev_restaurants:server:removePoint', business, p.type, p.id)
     Wait(200)
     refreshDashboard(business)
 end
@@ -657,7 +657,7 @@ RegisterNUICallback('dashboardAction', function(data, cb)
     if not inside then return end
     local fn = handlers[data and data.type]
     if not fn then
-        print(('[nexdev_businesses] unknown dashboard action: %s'):format(tostring(data and data.type)))
+        print(('[nexdev_restaurants] unknown dashboard action: %s'):format(tostring(data and data.type)))
         return
     end
 
@@ -668,7 +668,7 @@ RegisterNUICallback('dashboardAction', function(data, cb)
             fn(inside, data.payload or {})
         end)
         if not ok then
-            print(('[nexdev_businesses] dashboard action %s error: %s'):format(data.type, tostring(err)))
+            print(('[nexdev_restaurants] dashboard action %s error: %s'):format(data.type, tostring(err)))
         end
     end)
 end)
@@ -687,7 +687,7 @@ RegisterNUICallback('shopFetchStockable', function(data, cb)
 
     CreateThread(function()
         local items = lib.callback.await(
-            'nexdev_businesses:server:getStockableItems', false, business
+            'nexdev_restaurants:server:getStockableItems', false, business
         ) or {}
         cb({ items = items })
     end)
@@ -700,7 +700,7 @@ RegisterNUICallback('shopStock', function(data, cb)
 
     CreateThread(function()
         local ok, err = lib.callback.await(
-            'nexdev_businesses:server:stockOfflineShop', false,
+            'nexdev_restaurants:server:stockOfflineShop', false,
             data.business, data.bId, data.count
         )
         cb({ ok = ok and true or false, error = err })
@@ -716,7 +716,7 @@ RegisterNUICallback('shopClearStock', function(data, cb)
 
     CreateThread(function()
         local ok, err = lib.callback.await(
-            'nexdev_businesses:server:clearOfflineShopStock', false, business
+            'nexdev_restaurants:server:clearOfflineShopStock', false, business
         )
         cb({ ok = ok and true or false, error = err })
         if ok then refreshDashboard(business) end
@@ -732,7 +732,7 @@ RegisterNUICallback('shopFetchShelves', function(data, cb)
 
     CreateThread(function()
         local items = lib.callback.await(
-            'nexdev_businesses:server:getShelfStock', false, business
+            'nexdev_restaurants:server:getShelfStock', false, business
         ) or {}
         cb({ items = items })
     end)
@@ -748,7 +748,7 @@ RegisterNUICallback('shopWithdraw', function(data, cb)
 
     CreateThread(function()
         local ok, err = lib.callback.await(
-            'nexdev_businesses:server:withdrawShopStock', false,
+            'nexdev_restaurants:server:withdrawShopStock', false,
             data.business, data.bId, data.count
         )
         cb({ ok = ok and true or false, error = err })
@@ -763,7 +763,7 @@ end)
 -- been wiped from the active queue.
 -- --------------------------------------------------------------------------
 
-RegisterNetEvent('nexdev_businesses:client:orderRemoved', function(business, orderId, reason, snapshot)
+RegisterNetEvent('nexdev_restaurants:client:orderRemoved', function(business, orderId, reason, snapshot)
     if not snapshot then return end
 
     if reason == 'completed' then
@@ -791,7 +791,7 @@ end)
 
 -- Two more activity sources — order placed and order ready. Mirrors the
 -- same gating dispatch.lua uses (must be the player's business + on shift).
-RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderCreated', function(business, orderId, order)
     if inside ~= business then return end
     pushActivity(business, {
         type     = 'order_placed',
@@ -802,7 +802,7 @@ RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, ord
     refreshDashboard(business)
 end)
 
-RegisterNetEvent('nexdev_businesses:client:orderUpdated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderUpdated', function(business, orderId, order)
     if inside ~= business then return end
     if order and order.status == 'ready' then
         pushActivity(business, {
@@ -818,7 +818,7 @@ end)
 -- Refresh when an item is created server-side (the CreatItem flow above
 -- triggers a server event, server broadcasts client:AddItem). Without this
 -- the new item wouldn't show up until the next manual refresh.
-RegisterNetEvent('nexdev_businesses:client:AddItem', function(business, _id, itemData)
+RegisterNetEvent('nexdev_restaurants:client:AddItem', function(business, _id, itemData)
     if business ~= inside then return end
     if itemData then
         pushActivity(business, {

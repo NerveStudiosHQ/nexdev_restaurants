@@ -2,7 +2,7 @@
 -- Customer-facing shop bridge.
 --
 -- When a player walks up to an offline ped and triggers
--- `nexdev_businesses:client:openStore`, business.lua delegates to
+-- `nexdev_restaurants:client:openStore`, business.lua delegates to
 -- openCustomerShop() below. We fetch the live shop from the server (one
 -- payload: business label, shop label, items[]), push it to React via
 -- SendNUIMessage, and hand focus to the UI.
@@ -21,7 +21,7 @@ local SHOP_FOCUS_KEY = 'customerShop'
 local currentShop = nil
 
 local function fetchShopPayload(business)
-    return lib.callback.await('nexdev_businesses:server:fetchCustomerShop', false, business)
+    return lib.callback.await('nexdev_restaurants:server:fetchCustomerShop', false, business)
 end
 
 -- Public — called from business.lua when the offline ped is targeted. The
@@ -73,7 +73,7 @@ RegisterNUICallback('customerShopBuy', function(data, cb)
 
     CreateThread(function()
         local ok, err = lib.callback.await(
-            'nexdev_businesses:server:buyCustomerShopItem', false,
+            'nexdev_restaurants:server:buyCustomerShopItem', false,
             data.business,
             tonumber(data.bId),
             tonumber(data.count) or 1,

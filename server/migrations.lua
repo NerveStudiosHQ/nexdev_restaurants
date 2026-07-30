@@ -47,14 +47,14 @@ CreateThread(function()
     -- error — preferable to a silent hang.
     local content = LoadResourceFile(GetCurrentResourceName(), SQL_FILE)
     if not content or content == '' then
-        print(('[nexdev_businesses] migrations: %s missing or empty — skipping schema sync'):format(SQL_FILE))
+        print(('[nexdev_restaurants] migrations: %s missing or empty — skipping schema sync'):format(SQL_FILE))
         schemaReady = true
         return
     end
 
     local statements = splitStatements(content)
     if #statements == 0 then
-        print('[nexdev_businesses] migrations: no statements found in sql.sql')
+        print('[nexdev_restaurants] migrations: no statements found in sql.sql')
         schemaReady = true
         return
     end
@@ -73,11 +73,11 @@ CreateThread(function()
             failed = failed + 1
             -- Trim the statement preview so the log line stays readable.
             local preview = stmt:gsub('%s+', ' '):sub(1, 80)
-            print(('[nexdev_businesses] migrations: statement #%s failed (%s) → %s'):format(i, tostring(err), preview))
+            print(('[nexdev_restaurants] migrations: statement #%s failed (%s) → %s'):format(i, tostring(err), preview))
         end
     end
 
-    print(('[nexdev_businesses] migrations: applied %s statement%s (%s failed)'):format(
+    print(('[nexdev_restaurants] migrations: applied %s statement%s (%s failed)'):format(
         applied, applied == 1 and '' or 's', failed
     ))
 

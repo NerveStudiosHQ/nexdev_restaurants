@@ -62,7 +62,7 @@ local EDITABLE = {
 -- existing business (zone, stations, stashes, etc.) is strictly gated by
 -- the matching ESX job + manager grade — admins do not bypass.
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_restaurants.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- The user manages their own jobs / grades via their own job manager script
@@ -107,7 +107,7 @@ end
 -- thinks the player's groups are, what ESX reports directly, what the
 -- top grade is for each business's job, and whether the player meets it.
 local function diagnose(source, prefix)
-    prefix = prefix or '[nexdev_businesses][diag]'
+    prefix = prefix or '[nexdev_restaurants][diag]'
 
     local groups = exports[GetCurrentResourceName()]:getGroups(source) or {}
     local groupKeys = 0
@@ -178,10 +178,10 @@ end
 -- Live boss check used by the client setJobs() to drive isManager. Resolves
 -- the top grade of the bound job from ESX so the client doesn't have to
 -- know any "magic grade number".
-lib.callback.register('nexdev_businesses:server:checkBoss', function(source, business)
+lib.callback.register('nexdev_restaurants:server:checkBoss', function(source, business)
     local ok = isBoss(source, business)
     if not ok then
-        diagnose(source, ('[nexdev_businesses][checkBoss FAIL] business=%s'):format(tostring(business)))
+        diagnose(source, ('[nexdev_restaurants][checkBoss FAIL] business=%s'):format(tostring(business)))
     end
     return ok
 end)
@@ -191,7 +191,7 @@ end)
 -- enter. Server-side check goes through Utils.hasJob / Utils.isBusinessBoss
 -- which both fall back to a direct ESX lookup if the nex framework's cache
 -- isn't populated for this player. Returns: hasJob, isBoss.
-lib.callback.register('nexdev_businesses:server:getEmploymentStatus', function(source, business)
+lib.callback.register('nexdev_restaurants:server:getEmploymentStatus', function(source, business)
     if not business then return false, false end
     local cfg = Config.Businesses[business]
     if not cfg or not cfg.Job or not cfg.Job.jobName then return false, false end
@@ -202,7 +202,7 @@ lib.callback.register('nexdev_businesses:server:getEmploymentStatus', function(s
     return hasJobAny, isBossOf
 end)
 
-lib.callback.register('nexdev_businesses:server:listManageable', function(source)
+lib.callback.register('nexdev_restaurants:server:listManageable', function(source)
     local list = {}
     for k, cfg in pairs(Config.Businesses) do
         if cfg.Job and cfg.Job.jobName
@@ -215,7 +215,7 @@ lib.callback.register('nexdev_businesses:server:listManageable', function(source
     end
 
     if #list == 0 then
-        diagnose(source, '[nexdev_businesses][listManageable EMPTY]')
+        diagnose(source, '[nexdev_restaurants][listManageable EMPTY]')
     end
 
     return { businesses = list }
@@ -235,7 +235,7 @@ RegisterCommand('whybossfail', function(source, args)
     elseif not isAdmin(source) then
         return
     end
-    diagnose(target, '[nexdev_businesses][whybossfail]')
+    diagnose(target, '[nexdev_restaurants][whybossfail]')
 end, true)
 
 -- Validate / normalize the data table we accept from the boss client.
@@ -418,7 +418,7 @@ local function liveRegister(business, pointType, dbId, point)
     -- trays register lazily on first open; registers/chairs/manager are pure ox_target zones.
 end
 
-RegisterNetEvent('nexdev_businesses:server:addPoint', function(business, pointType, data)
+RegisterNetEvent('nexdev_restaurants:server:addPoint', function(business, pointType, data)
     local src = source
 
     if not ADDABLE[pointType] then
@@ -461,7 +461,7 @@ RegisterNetEvent('nexdev_businesses:server:addPoint', function(business, pointTy
 
         Points.mergeRow(key, 'business', id, clean)
 
-        TriggerClientEvent('nexdev_businesses:client:pointAdded', -1, key, 'business', id, clean)
+        TriggerClientEvent('nexdev_restaurants:client:pointAdded', -1, key, 'business', id, clean)
         Utils.notify(src, 'success', 'Business created')
         return
     end
@@ -525,14 +525,14 @@ RegisterNetEvent('nexdev_businesses:server:addPoint', function(business, pointTy
     -- triggers an openOfflineShop client event, and clients need their
     -- Config.Businesses[business].shop populated by the pointAdded merge
     -- before they can spawn the ped from that broadcast.
-    TriggerClientEvent('nexdev_businesses:client:pointAdded', -1, business, pointType, id, clean)
+    TriggerClientEvent('nexdev_restaurants:client:pointAdded', -1, business, pointType, id, clean)
 
     liveRegister(business, pointType, id, clean)
 
     Utils.notify(src, 'success', 'Point added')
 end)
 
-RegisterNetEvent('nexdev_businesses:server:removePoint', function(business, pointType, dbId)
+RegisterNetEvent('nexdev_restaurants:server:removePoint', function(business, pointType, dbId)
     local src = source
 
     if not DELETABLE[pointType] then
@@ -558,7 +558,7 @@ RegisterNetEvent('nexdev_businesses:server:removePoint', function(business, poin
     db.deletePoint(dbId, business)
     Points.removeByDbId(business, pointType, dbId)
 
-    TriggerClientEvent('nexdev_businesses:client:pointRemoved', -1, business, pointType, dbId)
+    TriggerClientEvent('nexdev_restaurants:client:pointRemoved', -1, business, pointType, dbId)
     Utils.notify(src, 'success', 'Point removed')
 end)
 
@@ -567,7 +567,7 @@ end)
 -- as addPoint. In-place replace via Points.replaceRow keeps the array index
 -- stable, which preserves the ox_inventory id (NexdevBusinessStash<key>db<id>
 -- etc.) so existing inventories don't orphan.
-RegisterNetEvent('nexdev_businesses:server:updatePoint', function(business, pointType, dbId, data)
+RegisterNetEvent('nexdev_restaurants:server:updatePoint', function(business, pointType, dbId, data)
     local src = source
 
     if not EDITABLE[pointType] then
@@ -610,7 +610,7 @@ RegisterNetEvent('nexdev_businesses:server:updatePoint', function(business, poin
     -- Broadcast BEFORE re-registering: liveRegister for `offlineshop` may
     -- emit an openOfflineShop event and clients need the new shop config
     -- mirrored into Config.Businesses[business].shop first.
-    TriggerClientEvent('nexdev_businesses:client:pointUpdated', -1, business, pointType, dbId, clean)
+    TriggerClientEvent('nexdev_restaurants:client:pointUpdated', -1, business, pointType, dbId, clean)
 
     -- Re-register with ox_inventory / re-rebuild stations as appropriate.
     -- liveRegister handles station/stash/crafting; for stations specifically
@@ -631,7 +631,7 @@ end)
 -- Master enable/disable toggle for the offline shop. Called from the boss
 -- manager menu. Updates the persisted `enabled` flag on the offlineshop
 -- row, then runs the corresponding setup or teardown so the change is live.
-lib.callback.register('nexdev_businesses:server:setOfflineShopEnabled', function(source, business, enabled)
+lib.callback.register('nexdev_restaurants:server:setOfflineShopEnabled', function(source, business, enabled)
     if not business then return false end
     if not Config.Businesses[business] then return false end
 
@@ -665,13 +665,13 @@ lib.callback.register('nexdev_businesses:server:setOfflineShopEnabled', function
     -- Broadcast so every client mirrors `cfg.shop.disabled` for any UI that
     -- reads it (the manager menu's toggle label).
     Points.revive(rowData)
-    TriggerClientEvent('nexdev_businesses:client:pointUpdated', -1, business, 'offlineshop', cfg._shopDbId, rowData)
+    TriggerClientEvent('nexdev_restaurants:client:pointUpdated', -1, business, 'offlineshop', cfg._shopDbId, rowData)
 
     return true, enabled
 end)
 
 -- List boss-placed points for a business, used by the boss UI for delete.
-lib.callback.register('nexdev_businesses:server:listPoints', function(source, business)
+lib.callback.register('nexdev_restaurants:server:listPoints', function(source, business)
     if not isBoss(source, business) then return {} end
 
     local out = {}
@@ -694,7 +694,7 @@ end)
 
 -- Initial fetch by clients on resource load so they merge the same DB rows
 -- the server already merged into its own Config.Businesses.
-lib.callback.register('nexdev_businesses:server:getPoints', function(_source)
+lib.callback.register('nexdev_restaurants:server:getPoints', function(_source)
     local rows = db.getPoints()
     local out = {}
     for _, row in pairs(rows) do
@@ -820,7 +820,7 @@ local function persistAndReregisterCrafting(business, dbId)
     return true
 end
 
-RegisterNetEvent('nexdev_businesses:server:addPrepRecipe', function(business, craftingDbId, recipe)
+RegisterNetEvent('nexdev_restaurants:server:addPrepRecipe', function(business, craftingDbId, recipe)
     local src = source
     if not isBoss(src, business) then
         return Utils.notify(src, 'error', "You aren't authorized")
@@ -880,14 +880,14 @@ RegisterNetEvent('nexdev_businesses:server:addPrepRecipe', function(business, cr
         return Utils.notify(src, 'error', 'Failed to update prep station')
     end
 
-    TriggerClientEvent('nexdev_businesses:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
+    TriggerClientEvent('nexdev_restaurants:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
     Utils.notify(src, 'success', 'Prep recipe added')
 end)
 
 -- Edits an existing prep recipe in place. Same validation as add; the index
 -- has to point at an existing entry. Falls back with a notify if the index
 -- has shifted (e.g., another boss deleted a recipe between menu refreshes).
-RegisterNetEvent('nexdev_businesses:server:editPrepRecipe', function(business, craftingDbId, recipeIndex, recipe)
+RegisterNetEvent('nexdev_restaurants:server:editPrepRecipe', function(business, craftingDbId, recipeIndex, recipe)
     local src = source
     if not isBoss(src, business) then
         return Utils.notify(src, 'error', "You aren't authorized")
@@ -951,11 +951,11 @@ RegisterNetEvent('nexdev_businesses:server:editPrepRecipe', function(business, c
         return Utils.notify(src, 'error', 'Failed to update prep station')
     end
 
-    TriggerClientEvent('nexdev_businesses:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
+    TriggerClientEvent('nexdev_restaurants:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
     Utils.notify(src, 'success', 'Prep recipe updated')
 end)
 
-RegisterNetEvent('nexdev_businesses:server:removePrepRecipe', function(business, craftingDbId, recipeIndex)
+RegisterNetEvent('nexdev_restaurants:server:removePrepRecipe', function(business, craftingDbId, recipeIndex)
     local src = source
     if not isBoss(src, business) then
         return Utils.notify(src, 'error', "You aren't authorized")
@@ -982,7 +982,7 @@ RegisterNetEvent('nexdev_businesses:server:removePrepRecipe', function(business,
         return Utils.notify(src, 'error', 'Failed to update prep station')
     end
 
-    TriggerClientEvent('nexdev_businesses:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
+    TriggerClientEvent('nexdev_restaurants:client:prepRecipesChanged', -1, business, craftingDbId, point.items)
     Utils.notify(src, 'success', 'Prep recipe removed')
 end)
 
@@ -990,7 +990,7 @@ end)
 -- current recipe lists. Config-defined prep stations (in Lua) are excluded
 -- since this UI can't persist edits to them. Used by the manage-prep-recipes
 -- client menu.
-lib.callback.register('nexdev_businesses:server:listPrepStations', function(source, business)
+lib.callback.register('nexdev_restaurants:server:listPrepStations', function(source, business)
     if not isBoss(source, business) then return {} end
 
     local cfg = Config.Businesses[business]

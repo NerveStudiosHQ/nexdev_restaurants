@@ -1,6 +1,6 @@
 // /businessadmin — server-admin panel: manage every business and curate the
 // allowed-item registry. Server re-validates everything (ACE
-// nexdev_businesses.admin or `command`).
+// nexdev_restaurants.admin or `command`).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchNui } from '../bridge';

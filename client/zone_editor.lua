@@ -209,7 +209,7 @@ function rb_setupRunZoneEditor(business, height)
                     notify('Place at least 3 corners first.', 'error')
                 else
                     teardown()
-                    TriggerServerEvent('nexdev_businesses:server:addPoint', business, 'zone', {
+                    TriggerServerEvent('nexdev_restaurants:server:addPoint', business, 'zone', {
                         points = placed,
                         thickness = height,
                     })

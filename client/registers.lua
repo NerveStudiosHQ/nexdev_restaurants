@@ -65,7 +65,7 @@ local function getItems(menuType)
                         { type = 'number', label = locale('register_itemAmount')},
                     })
 
-                    if not input or not input[1] then return TriggerEvent('nexdev_businesses:client:ViewItems', menuType) end
+                    if not input or not input[1] then return TriggerEvent('nexdev_restaurants:client:ViewItems', menuType) end
 
                     cachedBill.price += (v.price * input[1])
 
@@ -103,24 +103,24 @@ local function viewItems(dishType)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:RegisterViewItems',
+        id = 'nexdev_restaurants:client:RegisterViewItems',
         title = locale('reigster_bill'):format(cachedBill.name, cachedBill.price),
-        menu = 'nexdev_businesses:client:RegisterSearch',
+        menu = 'nexdev_restaurants:client:RegisterSearch',
         options = Options
     })
 
-    lib.showContext('nexdev_businesses:client:RegisterViewItems')
+    lib.showContext('nexdev_restaurants:client:RegisterViewItems')
 end
 
-RegisterNetEvent('nexdev_businesses:client:ViewItems', viewItems)
+RegisterNetEvent('nexdev_restaurants:client:ViewItems', viewItems)
 
 local function searchParameters()
-    items = lib.callback.await('nexdev_businesses:server:GetAllBusinessItems', false, inside)
+    items = lib.callback.await('nexdev_restaurants:server:GetAllBusinessItems', false, inside)
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:RegisterSearch',
+        id = 'nexdev_restaurants:client:RegisterSearch',
         title = locale('reigster_bill'):format(cachedBill.name, cachedBill.price),
-        menu = 'nexdev_businesses:client:CreateBill',
+        menu = 'nexdev_restaurants:client:CreateBill',
         onBack = CreateBill,
         options = {
             {
@@ -132,7 +132,7 @@ local function searchParameters()
                         { type = 'select', label = locale('manager_dishType'), options = menuTypes, default = menuTypes[1].value },
                     })
 
-                    if not input or not input[1] then return lib.showContext('nexdev_businesses:client:RegisterSearch') end
+                    if not input or not input[1] then return lib.showContext('nexdev_restaurants:client:RegisterSearch') end
 
                     viewItems(input[1])
                 end,
@@ -148,7 +148,7 @@ local function searchParameters()
         }
     })
 
-    lib.showContext('nexdev_businesses:client:RegisterSearch')
+    lib.showContext('nexdev_restaurants:client:RegisterSearch')
 end
 
 
@@ -195,7 +195,7 @@ function CreateBill(name)
             description = locale('finish_billDesc'),
             icon = 'fa-solid fa-dollar-sign',
             onSelect = function()
-                TriggerServerEvent('nexdev_businesses:server:createBill', inside, currentRegister, cachedBill)
+                TriggerServerEvent('nexdev_restaurants:server:createBill', inside, currentRegister, cachedBill)
                 table.wipe(cachedBill)
             end,
             arrow = true,
@@ -204,12 +204,12 @@ function CreateBill(name)
 
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:CreateBill',
+        id = 'nexdev_restaurants:client:CreateBill',
         title = locale('reigster_bill'):format(cachedBill.name, cachedBill.price),
         options = Options
     })
 
-    lib.showContext('nexdev_businesses:client:CreateBill')
+    lib.showContext('nexdev_restaurants:client:CreateBill')
 end
 
 local function viewBills(index)
@@ -244,7 +244,7 @@ local function viewBills(index)
 
                 if not input or not input[1] then return end
 
-                TriggerServerEvent('nexdev_businesses:server:payBill', inside, index, k, input[1])
+                TriggerServerEvent('nexdev_restaurants:server:payBill', inside, index, k, input[1])
             end,
             arrow = true,
         }
@@ -259,12 +259,12 @@ local function viewBills(index)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:viewCustomBills',
+        id = 'nexdev_restaurants:client:viewCustomBills',
         title = Config.Businesses[inside].Registers[index].label,
         options = Options
     })
 
-    lib.showContext('nexdev_businesses:client:viewCustomBills')
+    lib.showContext('nexdev_restaurants:client:viewCustomBills')
 end
 
 function createRegisterOne(business, v, i)
@@ -355,7 +355,7 @@ end
 
 
 
-RegisterNetEvent('nexdev_businesses:client:billCreated', function(business, register, id, data)
+RegisterNetEvent('nexdev_restaurants:client:billCreated', function(business, register, id, data)
     if not inside or inside ~= business then return end
 
     if not customerBills[register] then customerBills[register] = {} end
@@ -363,7 +363,7 @@ RegisterNetEvent('nexdev_businesses:client:billCreated', function(business, regi
     customerBills[register][id] = data
 end)
 
-RegisterNetEvent('nexdev_businesses:client:billDeleted', function(business, register, id, paidBill, mType, customerName)
+RegisterNetEvent('nexdev_restaurants:client:billDeleted', function(business, register, id, paidBill, mType, customerName)
     if not inside or inside ~= business then return end
 
     if customerBills[register] and customerBills[register][id] then

@@ -110,7 +110,7 @@ end
 -- RegisterNetEvent allows multiple subscribers per event name).
 -- --------------------------------------------------------------------------
 
-RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderCreated', function(business, orderId, order)
     if not shouldReceive(business) then return end
 
     active[business] = active[business] or {}
@@ -123,7 +123,7 @@ RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, ord
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:client:orderUpdated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderUpdated', function(business, orderId, order)
     if not shouldReceive(business) then return end
 
     active[business] = active[business] or {}
@@ -132,7 +132,7 @@ RegisterNetEvent('nexdev_businesses:client:orderUpdated', function(business, ord
     pushOrder('dispatchUpdate', business, order)
 end)
 
-RegisterNetEvent('nexdev_businesses:client:orderRemoved', function(business, orderId)
+RegisterNetEvent('nexdev_restaurants:client:orderRemoved', function(business, orderId)
     if not shouldReceive(business) then return end
 
     if active[business] then active[business][orderId] = nil end
@@ -166,7 +166,7 @@ CreateThread(function()
 
             if inside and isJob then
                 local fetched = lib.callback.await(
-                    'nexdev_businesses:server:getOrders', false, inside
+                    'nexdev_restaurants:server:getOrders', false, inside
                 ) or {}
                 active[inside] = {}
                 for id, order in pairs(fetched) do
@@ -204,29 +204,29 @@ local function nudgeOrder(direction)
     })
 end
 
-RegisterCommand('nexdev_businesses_dispatch_toggle', function()
+RegisterCommand('nexdev_restaurants_dispatch_toggle', function()
     toggleDispatch()
 end, false)
 
-RegisterCommand('nexdev_businesses_dispatch_toggle_alt', function()
+RegisterCommand('nexdev_restaurants_dispatch_toggle_alt', function()
     toggleDispatch()
 end, false)
 
-RegisterCommand('nexdev_businesses_dispatch_prev', function()
+RegisterCommand('nexdev_restaurants_dispatch_prev', function()
     nudgeOrder(-1)
 end, false)
 
-RegisterCommand('nexdev_businesses_dispatch_next', function()
+RegisterCommand('nexdev_restaurants_dispatch_next', function()
     nudgeOrder(1)
 end, false)
 
-RegisterKeyMapping('nexdev_businesses_dispatch_toggle',
+RegisterKeyMapping('nexdev_restaurants_dispatch_toggle',
     'Toggle order tickets panel', 'KEYBOARD', DISPATCH.toggleKey or 'U')
-RegisterKeyMapping('nexdev_businesses_dispatch_toggle_alt',
+RegisterKeyMapping('nexdev_restaurants_dispatch_toggle_alt',
     'Toggle order tickets panel (alt)', 'KEYBOARD', DISPATCH.altToggleKey or 'I')
-RegisterKeyMapping('nexdev_businesses_dispatch_prev',
+RegisterKeyMapping('nexdev_restaurants_dispatch_prev',
     'Previous order ticket', 'KEYBOARD', DISPATCH.prevKey or 'LEFT')
-RegisterKeyMapping('nexdev_businesses_dispatch_next',
+RegisterKeyMapping('nexdev_restaurants_dispatch_next',
     'Next order ticket', 'KEYBOARD', DISPATCH.nextKey or 'RIGHT')
 
 -- Cleanup on resource stop — drop everything so a /restart doesn't leave a

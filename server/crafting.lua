@@ -71,7 +71,7 @@ local function describeEntry(entry, index, oxItems)
     }
 end
 
-lib.callback.register('nexdev_businesses:server:getCraftStation', function(source, id)
+lib.callback.register('nexdev_restaurants:server:getCraftStation', function(source, id)
     local point = stationById(id)
     if not point then return nil, 'Station is not registered' end
     if not authorized(source, point) then return nil, 'Not authorized' end
@@ -89,7 +89,7 @@ lib.callback.register('nexdev_businesses:server:getCraftStation', function(sourc
     }
 end)
 
-lib.callback.register('nexdev_businesses:server:craft', function(source, id, entryIndex, quantity)
+lib.callback.register('nexdev_restaurants:server:craft', function(source, id, entryIndex, quantity)
     if crafting[source] then return false, 'Already crafting' end
 
     local point = stationById(id)

@@ -1,9 +1,9 @@
 fx_version 'cerulean'
 game 'gta5'
 
-name 'nexdev_businesses'
-description 'Business management script for FiveM/ESX/QBCore/QBox'
-author 'NEX Development | Donk'
+name 'nexdev_restaurants'
+description 'Restaurant management script for FiveM/ESX/QBCore/QBox'
+author 'NEX.dev (donk)'
 version '1.0.0'
 
 lua54 'yes'

@@ -117,7 +117,7 @@ local function autoAvailability(business, id)
     return target
 end
 
-RegisterNetEvent('nexdev_businesses:server:CreatItem', function(data)
+RegisterNetEvent('nexdev_restaurants:server:CreatItem', function(data)
     local src = source
     if not data then return end
 
@@ -141,11 +141,11 @@ RegisterNetEvent('nexdev_businesses:server:CreatItem', function(data)
     -- Sent only to the creator because the client handler auto-opens the
     -- new item's edit screen. Coworkers pick it up on their next manager
     -- menu open (which always re-fetches from SQL).
-    TriggerClientEvent('nexdev_businesses:client:AddItem', src, data.business, id, itemData)
+    TriggerClientEvent('nexdev_restaurants:client:AddItem', src, data.business, id, itemData)
     Utils.notify(src, 'success', ('Item "%s" created'):format(itemData.label or data.name))
 end)
 
-lib.callback.register('nexdev_businesses:server:setStation', function(source, business, id, station)
+lib.callback.register('nexdev_restaurants:server:setStation', function(source, business, id, station)
     if not business or not id or not station or type(station) ~= 'table' then return false end
 
     if not isReady(business) then return false end
@@ -176,7 +176,7 @@ lib.callback.register('nexdev_businesses:server:setStation', function(source, bu
     return true, station, newInuse
 end)
 
-lib.callback.register('nexdev_businesses:server:editItem', function(source, data)
+lib.callback.register('nexdev_restaurants:server:editItem', function(source, data)
     local id = data and data.id
 
     if not data or not id or not data.business then return false end
@@ -203,7 +203,7 @@ lib.callback.register('nexdev_businesses:server:editItem', function(source, data
     return true, newData
 end)
 
-lib.callback.register('nexdev_businesses:server:SetEmote', function(source, business, id, emote)
+lib.callback.register('nexdev_restaurants:server:SetEmote', function(source, business, id, emote)
     if not business or not id or not emote then return false end
 
     if not isReady(business) then return false end
@@ -231,7 +231,7 @@ lib.callback.register('nexdev_businesses:server:SetEmote', function(source, busi
     return true, emote, newInuse
 end)
 
-lib.callback.register('nexdev_businesses:server:ToggleAvailability', function(source, business, id)
+lib.callback.register('nexdev_restaurants:server:ToggleAvailability', function(source, business, id)
     if not business or not id then return false end
     if not isReady(business) then return false end
 
@@ -248,7 +248,7 @@ lib.callback.register('nexdev_businesses:server:ToggleAvailability', function(so
     return true, newInuse
 end)
 
-lib.callback.register('nexdev_businesses:server:SetRecipe', function(source, business, id, recipe)
+lib.callback.register('nexdev_restaurants:server:SetRecipe', function(source, business, id, recipe)
     if not id or not business or not recipe then return false end
     if not isReady(business) then return false end
 
@@ -282,7 +282,7 @@ end)
 -- falls back to the recipe-derived value; otherwise it's clamped to 0-100.
 -- Stations are refreshed only when the item is live, since craft entries
 -- bake the value in at register time.
-lib.callback.register('nexdev_businesses:server:setNutritionAmount', function(source, business, id, amount)
+lib.callback.register('nexdev_restaurants:server:setNutritionAmount', function(source, business, id, amount)
     if not id or not business then return false end
     if not isReady(business) then return false end
 
@@ -321,7 +321,7 @@ end)
 -- REPLACES recipe-derived alcohol on consumption. No station refresh needed
 -- because alcohol isn't baked into ox_inventory craft entries — it's read
 -- live in foodUse.lua from the item row.
-lib.callback.register('nexdev_businesses:server:setAlcoholAmount', function(source, business, id, amount)
+lib.callback.register('nexdev_restaurants:server:setAlcoholAmount', function(source, business, id, amount)
     if not id or not business then return false end
     if not isReady(business) then return false end
 
@@ -347,7 +347,7 @@ lib.callback.register('nexdev_businesses:server:setAlcoholAmount', function(sour
     return true, amount or false
 end)
 
-lib.callback.register('nexdev_businesses:server:changePrice', function(source, business, id, price)
+lib.callback.register('nexdev_restaurants:server:changePrice', function(source, business, id, price)
     if not id or not business or not price then return false end
 
     if not isReady(business) then return false end
@@ -367,7 +367,7 @@ lib.callback.register('nexdev_businesses:server:changePrice', function(source, b
 end)
 
 
-lib.callback.register('nexdev_businesses:server:deleteItem', function(source, business, id)
+lib.callback.register('nexdev_restaurants:server:deleteItem', function(source, business, id)
     if not business or not id then return false end
     if not isReady(business) then return false end
 

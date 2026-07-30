@@ -10,7 +10,7 @@ local function spamError(err)
 end
 
 
-if cache.resource ~= 'nexdev_businesses' then return spamError('Resource folder must be named nexdev_businesses — do not rename it') end
+if cache.resource ~= 'nexdev_restaurants' then return spamError('Resource folder must be named nexdev_restaurants — do not rename it') end
 
 local success, msg = lib.checkDependency('oxmysql', '2.4.0')
 
@@ -28,7 +28,7 @@ if not success then return spamError(msg) end
 -- es_extended / qb-core / qbx_core must be started. Framework.name is set
 -- by modules/framework/detect.lua; if it didn't latch, none of them are up.
 if not Framework or not Framework.name then
-    return spamError('No supported framework detected — start one of es_extended / qb-core / qbx_core before nexdev_businesses')
+    return spamError('No supported framework detected — start one of es_extended / qb-core / qbx_core before nexdev_restaurants')
 end
 
 if Framework.name == 'esx' and not pcall(function() return exports.es_extended:getSharedObject() end) then

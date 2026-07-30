@@ -41,7 +41,7 @@ end
 local function gatherIngredients(banned)
     banned = banned or {}
     local out = {}
-    local allowed = lib.callback.await('nexdev_businesses:server:getAllowedItems', false) or {}
+    local allowed = lib.callback.await('nexdev_restaurants:server:getAllowedItems', false) or {}
     for i = 1, #allowed do
         local it = allowed[i]
         if not banned[it.name] then
@@ -69,7 +69,7 @@ local function isAdmin()
     -- Mirrors the server-side ACE check used by /createbusiness. We don't
     -- enforce here — the server re-validates every action — but we surface
     -- the badge in the UI as a hint.
-    return IsAceAllowed and IsAceAllowed('nexdev_businesses.admin') or false
+    return IsAceAllowed and IsAceAllowed('nexdev_restaurants.admin') or false
 end
 
 -- --------------------------------------------------------------------------
@@ -84,8 +84,8 @@ local function buildPayload(business)
     local bizLabel = biz and biz.Job and (biz.Job.businessName or biz.Job.label) or business
     local jobName  = biz and biz.Job and biz.Job.jobName or nil
 
-    local pointsRes  = lib.callback.await('nexdev_businesses:server:listPoints', false, business) or {}
-    local prepStations = lib.callback.await('nexdev_businesses:server:listPrepStations', false, business) or {}
+    local pointsRes  = lib.callback.await('nexdev_restaurants:server:listPoints', false, business) or {}
+    local prepStations = lib.callback.await('nexdev_restaurants:server:listPrepStations', false, business) or {}
 
     local hasZone, hasShop = false, false
     for i = 1, #pointsRes do
@@ -98,7 +98,7 @@ local function buildPayload(business)
     -- "is there a row in business_points" check was lying — a point row can
     -- exist while setupOfflineShop has bailed out (missing field, master
     -- switch off, etc.). The badge on the Hub should reflect reality.
-    local serverShops = lib.callback.await('nexdev_businesses:server:getOfflineShops', false) or {}
+    local serverShops = lib.callback.await('nexdev_restaurants:server:getOfflineShops', false) or {}
     local serverShop = serverShops[business]
     local shopLive = serverShop ~= nil and serverShop.isOpen == true
 
@@ -260,7 +260,7 @@ end
 
 local function send(pointType, data)
     if not currentBusiness then return end
-    TriggerServerEvent('nexdev_businesses:server:addPoint', currentBusiness, pointType, data)
+    TriggerServerEvent('nexdev_restaurants:server:addPoint', currentBusiness, pointType, data)
 end
 
 local handlers = {}
@@ -413,7 +413,7 @@ function rb_pointEditSend(business, p)
         end
     end
 
-    TriggerServerEvent('nexdev_businesses:server:updatePoint', business, p.type, p.id, data)
+    TriggerServerEvent('nexdev_restaurants:server:updatePoint', business, p.type, p.id, data)
 end
 
 handlers.editPoint = function(p)
@@ -422,12 +422,12 @@ end
 
 handlers.deletePoint = function(p)
     if not currentBusiness or not p.type or not p.id then return end
-    TriggerServerEvent('nexdev_businesses:server:removePoint', currentBusiness, p.type, p.id)
+    TriggerServerEvent('nexdev_restaurants:server:removePoint', currentBusiness, p.type, p.id)
 end
 
 handlers.addPrepRecipe = function(p)
     if not currentBusiness or not p.stationDbId then return end
-    TriggerServerEvent('nexdev_businesses:server:addPrepRecipe', currentBusiness, p.stationDbId, {
+    TriggerServerEvent('nexdev_restaurants:server:addPrepRecipe', currentBusiness, p.stationDbId, {
         name = p.name, ingredients = p.ingredients,
         count = p.count, duration = p.duration,
     })
@@ -435,7 +435,7 @@ end
 
 handlers.editPrepRecipe = function(p)
     if not currentBusiness or not p.stationDbId or not p.idx then return end
-    TriggerServerEvent('nexdev_businesses:server:editPrepRecipe', currentBusiness, p.stationDbId, p.idx, {
+    TriggerServerEvent('nexdev_restaurants:server:editPrepRecipe', currentBusiness, p.stationDbId, p.idx, {
         name = p.name, ingredients = p.ingredients,
         count = p.count, duration = p.duration,
     })
@@ -443,7 +443,7 @@ end
 
 handlers.deletePrepRecipe = function(p)
     if not currentBusiness or not p.stationDbId or not p.idx then return end
-    TriggerServerEvent('nexdev_businesses:server:removePrepRecipe', currentBusiness, p.stationDbId, p.idx)
+    TriggerServerEvent('nexdev_restaurants:server:removePrepRecipe', currentBusiness, p.stationDbId, p.idx)
 end
 
 handlers.refresh = function() end
@@ -453,13 +453,13 @@ RegisterNUICallback('setupAction', function(data, cb)
     if not setupOpen then return end
     local fn = handlers[data and data.type]
     if not fn then
-        print(('[nexdev_businesses] unknown setup action: %s'):format(tostring(data and data.type)))
+        print(('[nexdev_restaurants] unknown setup action: %s'):format(tostring(data and data.type)))
         return
     end
     CreateThread(function()
         local ok, err = pcall(function() fn(data.payload or {}) end)
         if not ok then
-            print(('[nexdev_businesses] setup action %s error: %s'):format(data.type, tostring(err)))
+            print(('[nexdev_restaurants] setup action %s error: %s'):format(data.type, tostring(err)))
         end
         Wait(150) -- give the server event a moment to land before re-fetching
         refresh()

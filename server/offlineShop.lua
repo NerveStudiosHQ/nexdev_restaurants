@@ -75,7 +75,7 @@ end
 
 local function openShop(business, data)
     if not offlineBusiness[business] then
-        print(('[nexdev_businesses] openShop skipped for %s (not in offlineBusiness — setupOfflineShop probably bailed earlier)'):format(business))
+        print(('[nexdev_restaurants] openShop skipped for %s (not in offlineBusiness — setupOfflineShop probably bailed earlier)'):format(business))
         return
     end
 
@@ -89,26 +89,26 @@ local function openShop(business, data)
         distance = data.shop.distance or 2.5,
     }
 
-    print(('[nexdev_businesses] openShop: %s is now live at %.2f,%.2f,%.2f'):format(
+    print(('[nexdev_restaurants] openShop: %s is now live at %.2f,%.2f,%.2f'):format(
         business, coords.x, coords.y, coords.z
     ))
 
-    TriggerClientEvent('nexdev_businesses:client:openOfflineShop', -1, business)
+    TriggerClientEvent('nexdev_restaurants:client:openOfflineShop', -1, business)
 end
 
-RegisterNetEvent('nexdev_businesses:server:openOfflineShop', function(business)
+RegisterNetEvent('nexdev_restaurants:server:openOfflineShop', function(business)
     if not employeeCheck(source, business) then return end
     openShop(business, Config.Businesses[business])
 end)
 
-RegisterNetEvent('nexdev_businesses:server:closeOfflineShop', function(business)
+RegisterNetEvent('nexdev_restaurants:server:closeOfflineShop', function(business)
     if not employeeCheck(source, business) then return end
 
     local shop = OffLineShops[business]
     if not shop or not shop.isOpen then return end
 
     shop.isOpen = false
-    TriggerClientEvent('nexdev_businesses:client:closeOfflineShop', -1, business)
+    TriggerClientEvent('nexdev_restaurants:client:closeOfflineShop', -1, business)
 end)
 
 -- --------------------------------------------------------------------------
@@ -118,17 +118,17 @@ end)
 function setupOfflineShop(business)
     local data = Config.Businesses[business]
     if not data then
-        print(('[nexdev_businesses] setupOfflineShop SKIP %s: Config.Businesses entry missing'):format(business))
+        print(('[nexdev_restaurants] setupOfflineShop SKIP %s: Config.Businesses entry missing'):format(business))
         return false
     end
     if not data.Job or not data.Job.jobName then
-        print(('[nexdev_businesses] setupOfflineShop SKIP %s: data.Job.jobName missing'):format(business))
+        print(('[nexdev_restaurants] setupOfflineShop SKIP %s: data.Job.jobName missing'):format(business))
         return false
     end
 
     local v = data.shop
     if not v then
-        print(('[nexdev_businesses] setupOfflineShop SKIP %s: data.shop is nil — no offline shop point placed yet'):format(business))
+        print(('[nexdev_restaurants] setupOfflineShop SKIP %s: data.shop is nil — no offline shop point placed yet'):format(business))
         return false
     end
 
@@ -136,12 +136,12 @@ function setupOfflineShop(business)
     if not v.shopCoords then missing[#missing+1] = 'shopCoords' end
     if not v.shopLabel then missing[#missing+1] = 'shopLabel' end
     if #missing > 0 then
-        print(('[nexdev_businesses] setupOfflineShop SKIP %s: missing shop fields → %s'):format(business, table.concat(missing, ', ')))
+        print(('[nexdev_restaurants] setupOfflineShop SKIP %s: missing shop fields → %s'):format(business, table.concat(missing, ', ')))
         return false
     end
 
     if v.disabled then
-        print(('[nexdev_businesses] setupOfflineShop: %s marked disabled — leaving customer-facing shop down'):format(business))
+        print(('[nexdev_restaurants] setupOfflineShop: %s marked disabled — leaving customer-facing shop down'):format(business))
         offlineBusiness[business] = false
         return false
     end
@@ -155,7 +155,7 @@ function teardownOfflineShop(business)
     local shop = OffLineShops[business]
     if shop and shop.isOpen then
         shop.isOpen = false
-        TriggerClientEvent('nexdev_businesses:client:closeOfflineShop', -1, business)
+        TriggerClientEvent('nexdev_restaurants:client:closeOfflineShop', -1, business)
     end
     OffLineShops[business] = nil
     offlineBusiness[business] = nil
@@ -189,7 +189,7 @@ end)
 
 -- Returns the shop's metadata + the live SQL stock list. Shape matches what
 -- the React CustomerShop component expects directly.
-lib.callback.register('nexdev_businesses:server:fetchCustomerShop', function(source, business)
+lib.callback.register('nexdev_restaurants:server:fetchCustomerShop', function(source, business)
     if not business then return false, 'No shop specified.' end
 
     local shop = OffLineShops[business]
@@ -264,7 +264,7 @@ end
 --
 -- Returns (ok, error). `ok = true` is success; `error` is a short string
 -- the React side surfaces in the buy toast.
-lib.callback.register('nexdev_businesses:server:buyCustomerShopItem', function(source, business, bId, count, mType)
+lib.callback.register('nexdev_restaurants:server:buyCustomerShopItem', function(source, business, bId, count, mType)
     if not business or not bId then return false, 'Invalid request.' end
     bId = tonumber(bId)
     count = math.max(1, tonumber(count) or 1)
@@ -326,7 +326,7 @@ lib.callback.register('nexdev_businesses:server:buyCustomerShopItem', function(s
     --    we log it so the boss notices the deposit didn't land.
     local depositOk = pcall(addSocietyMoney, business, source, society, total, ('Sold %s'):format(reasonText), { trans_id = nil })
     if not depositOk then
-        print(('[nexdev_businesses] buyCustomerShopItem: addSocietyMoney threw for %s — sale completed but deposit failed'):format(business))
+        print(('[nexdev_restaurants] buyCustomerShopItem: addSocietyMoney threw for %s — sale completed but deposit failed'):format(business))
     end
 
     return true, nil, { bId = bId, spent = total }
@@ -378,11 +378,11 @@ local function gatherStockableItems(source, business)
     return out
 end
 
-lib.callback.register('nexdev_businesses:server:getStockableItems', function(source, business)
+lib.callback.register('nexdev_restaurants:server:getStockableItems', function(source, business)
     return gatherStockableItems(source, business)
 end)
 
-lib.callback.register('nexdev_businesses:server:stockOfflineShop', function(source, business, bId, count)
+lib.callback.register('nexdev_restaurants:server:stockOfflineShop', function(source, business, bId, count)
     if not employeeCheck(source, business) then
         return false, 'You are not on shift here.'
     end
@@ -451,14 +451,14 @@ lib.callback.register('nexdev_businesses:server:stockOfflineShop', function(sour
 end)
 
 -- Wipe every item from the offline shop's shelves. Destructive.
-lib.callback.register('nexdev_businesses:server:clearOfflineShopStock', function(source, business)
+lib.callback.register('nexdev_restaurants:server:clearOfflineShopStock', function(source, business)
     if not employeeCheck(source, business) then
         return false, 'You are not on shift here.'
     end
     if not business then return false, 'Invalid business.' end
 
     db.clearShopStockBusiness(business)
-    print(('[nexdev_businesses] clearOfflineShopStock: %s wiped by source=%s'):format(business, source))
+    print(('[nexdev_restaurants] clearOfflineShopStock: %s wiped by source=%s'):format(business, source))
     return true
 end)
 
@@ -466,7 +466,7 @@ end)
 -- as fetchCustomerShop's items list but skips the customer proximity check
 -- and runs the employeeCheck instead. Drives the dashboard's "Take items
 -- off the shelves" section.
-lib.callback.register('nexdev_businesses:server:getShelfStock', function(source, business)
+lib.callback.register('nexdev_restaurants:server:getShelfStock', function(source, business)
     if not employeeCheck(source, business) then return {} end
     if not business then return {} end
 
@@ -493,7 +493,7 @@ end)
 --
 -- Ordering mirrors the buy flow: CanCarry preflight → atomic SQL decrement
 -- → AddItem. If AddItem fails after the decrement, we refund the stock.
-lib.callback.register('nexdev_businesses:server:withdrawShopStock', function(source, business, bId, count)
+lib.callback.register('nexdev_restaurants:server:withdrawShopStock', function(source, business, bId, count)
     if not employeeCheck(source, business) then
         return false, 'You are not on shift here.'
     end
@@ -539,14 +539,14 @@ end)
 -- before opening the ox_inventory shop UI. With the custom React shop, the
 -- React side fetches its own data via fetchCustomerShop, but old client
 -- bundles in cache might still hit this. Returns trivially.
-lib.callback.register('nexdev_businesses:server:refreshOfflineShop', function(_, _)
+lib.callback.register('nexdev_restaurants:server:refreshOfflineShop', function(_, _)
     return true
 end)
 
 -- Returns the per-business runtime state so connecting players can spawn
 -- the right peds. Slimmed-down shape; no longer includes ox_inventory's
 -- internal shop tables.
-lib.callback.register('nexdev_businesses:server:getOfflineShops', function(_)
+lib.callback.register('nexdev_restaurants:server:getOfflineShops', function(_)
     local out = {}
     for k, v in pairs(OffLineShops) do
         out[k] = { isOpen = v.isOpen, label = v.label }
@@ -577,21 +577,21 @@ local function removeEmployee(source, business)
     employees[business] = employees[business] - 1
 end
 
-RegisterNetEvent('nexdev_businesses:server:addEmployee', function(business)
+RegisterNetEvent('nexdev_restaurants:server:addEmployee', function(business)
     local src = source
     if employeeCheck(src, business) then
         return addEmployee(src, business)
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:server:removeEmployee', function(business)
+RegisterNetEvent('nexdev_restaurants:server:removeEmployee', function(business)
     local src = source
     if employeeCheck(src, business) then
         return removeEmployee(src, business)
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:server:JobUpdate', function(source, lastjob, newjob)
+RegisterNetEvent('nexdev_restaurants:server:JobUpdate', function(source, lastjob, newjob)
     if not Groups[lastjob] and not Groups[newjob] then return end
 
     if Groups[lastjob] and loggedIn[source] then

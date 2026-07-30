@@ -1,12 +1,12 @@
-# nexdev_businesses
+# nexdev_restaurants
 
-Full-featured business management script for FiveM. Works on **ESX**, **QBCore**, and **QBox** out of the box — the script auto-detects which framework you're running. Bosses run their own restaurants, bars, and shops — set up the floor plan in-game, design menu items + recipes, hire staff via your framework's jobs, take customer orders, hand food over the counter, and run an offline shopkeeper ped when nobody is on shift.
+Full-featured restaurant management script for FiveM. Works on **ESX**, **QBCore**, and **QBox** out of the box — the script auto-detects which framework you're running. Bosses run their own restaurants, bars, and shops — set up the floor plan in-game, design menu items + recipes, hire staff via your framework's jobs, take customer orders, hand food over the counter, and run an offline shopkeeper ped when nobody is on shift.
 
 Ships with a custom React + Tailwind UI bundled and ready — no build steps, no extra dependencies. Drag, drop, start.
 
-**Author:** NEX Development | Donk
+**Author:** NEX.dev (donk)
 **Frameworks:** ESX (es_extended 1.10+) · QBCore (qb-core) · QBox (qbx_core)
-**Version:** 1.1.2
+**Version:** 1.0.0
 
 ---
 
@@ -31,7 +31,7 @@ Ships with a custom React + Tailwind UI bundled and ready — no build steps, no
   required in the inventory but not consumed.
 - **Curated item picker** — nobody types item codes. Every recipe / prep-recipe / ingredient input is a searchable picker with item art (resource `images/` first, `ox_inventory` web images as fallback), fed by the allowed-item registry.
 - **Allowed-item registry** — seeded from `install/items.lua` into the `business_allowed_items` table on boot; admins add / remove items live in game via `/businessadmin`. The server enforces the list on every recipe write.
-- **Admin business editor** (`/businessadmin`) — list every business, create new shells, edit label / job binding / society, and delete a DB-created business (points, items, stock, orders — everything) without touching SQL. Requires ACE `nexdev_businesses.admin` or `command`.
+- **Admin business editor** (`/businessadmin`) — list every business, create new shells, edit label / job binding / society, and delete a DB-created business (points, items, stock, orders — everything) without touching SQL. Requires ACE `nexdev_restaurants.admin` or `command`.
 - **Locator lines** — while browsing prep stations or placed equipment in the UI, a 3D line is drawn from the player to each point in the world; the hovered row lights up, so you always know which crafting area a menu entry refers to.
 - **Reposition without re-adding** — the setup tool's Points screen and the new "Placed equipment" tab in `/managebusiness` offer *Move here* (snap to your position) and gizmo fine-tuning on every station / stash / prep area / tray / register / counter, preserving the point's DB id so stashes and stations never orphan.
 
@@ -39,16 +39,21 @@ Ships with a custom React + Tailwind UI bundled and ready — no build steps, no
 
 ## Upgrading / event rename notice
 
-The resource was renamed from `nex_businesses` to **`nexdev_businesses`** —
-update your folder name and `server.cfg` `ensure` line. Everything else moved
-with it:
+The resource has been renamed twice: `nex_businesses` → `nexdev_businesses` →
+**`nexdev_restaurants`**. Update your folder name and `server.cfg` `ensure`
+line. Everything else moved with it:
 
 - **Events / callbacks / context-menu ids** — the old mixed `nex_businesses:` /
-  `nex_business:` / `nex:` prefixes are now a single consistent
-  `nexdev_businesses:` prefix (lowercase `:server:` / `:client:`). Update any
-  of your own resources that hook this script's events.
-- **ACE permission** — now `nexdev_businesses.admin` (the old
-  `nex_businesses.admin` is no longer accepted; update your server.cfg).
+  `nex_business:` / `nex:` / `nexdev_businesses:` prefixes are now a single
+  consistent `nexdev_restaurants:` prefix (lowercase `:server:` / `:client:`).
+  Update any of your own resources that hook this script's events.
+- **ACE permission** — now `nexdev_restaurants.admin`. Neither
+  `nex_businesses.admin` nor `nexdev_businesses.admin` is accepted any more, so
+  update your `server.cfg`:
+
+  ```cfg
+  add_ace group.admin nexdev_restaurants.admin allow
+  ```
 - **Inventory ids** — stashes / craft stations / shops register as
   `NexdevBusinessStash…` / `Nexdev_Business_…` / `Nexdev_Crafting_…` /
   `NexdevShop…` / `NexdevIngredients…`. Existing stash contents stored under
@@ -81,8 +86,8 @@ with it:
 
 ## Install
 
-1. Drop the resource folder into your server's resources directory. The folder name **must** be `nexdev_businesses`.
-2. Add to `server.cfg` — start your framework first, then the dependencies, then `nexdev_businesses`:
+1. Drop the resource folder into your server's resources directory. The folder name **must** be `nexdev_restaurants`.
+2. Add to `server.cfg` — start your framework first, then the dependencies, then `nexdev_restaurants`:
    ```cfg
    # one of these — whichever framework you run
    ensure es_extended   # ESX
@@ -93,7 +98,7 @@ with it:
    ensure ox_lib
    ensure ox_inventory
    ensure ox_target
-   ensure nexdev_businesses
+   ensure nexdev_restaurants
    ```
 3. Open `cfg.lua` and set `Config.Society` to match your framework: `'esx'`, `'qb'`, or `'qbox'`.
 4. Start the server. The SQL tables are created automatically on first boot — no manual import needed.
@@ -135,7 +140,7 @@ Everything else is escrowed. If you need a config option exposed that isn't curr
 
 ## Keybinds
 
-Re-bindable from FiveM's keymap menu under the `nexdev_businesses` resource.
+Re-bindable from FiveM's keymap menu under the `nexdev_restaurants` resource.
 
 | Default | Action |
 |---|---|
@@ -167,12 +172,12 @@ Restart the resource after editing `cfg.lua` for changes to take effect.
 If something isn't working as expected:
 
 1. Check the server console for red errors — most issues are a missing dependency or a wrong version.
-2. Make sure the folder is named exactly `nexdev_businesses`.
-3. Make sure all the resources in the Requirements table are started **before** `nexdev_businesses`.
+2. Make sure the folder is named exactly `nexdev_restaurants`.
+3. Make sure all the resources in the Requirements table are started **before** `nexdev_restaurants`.
 4. If you're still stuck, open a ticket with your server console output + a description of what you were doing when it broke.
 
 ---
 
 ## Credits
 
-Built and maintained by **NEX Development | Donk**.
+Built and maintained by **NEX.dev (donk)**.

@@ -10,7 +10,7 @@ export interface UiPrefs {
   animations: boolean;
 }
 
-const KEY = 'nexdev_businesses:prefs:v2';
+const KEY = 'nexdev_restaurants:prefs:v2';
 
 export function loadPrefs(): UiPrefs {
   try {

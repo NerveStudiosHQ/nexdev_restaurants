@@ -165,7 +165,7 @@ end)
 
 
 -- Trays Code --
-RegisterNetEvent('nexdev_businesses:server:openTray', function(inside, tray)
+RegisterNetEvent('nexdev_restaurants:server:openTray', function(inside, tray)
     if not inside or not tray then return end
 
     local bData = Config.Businesses[inside]
@@ -190,7 +190,7 @@ end)
 -- Read-modify-write against `business_data` directly. No in-memory cache;
 -- direct SQL edits to `business_data.dui` are picked up next time something
 -- reads the DUI for that business.
-RegisterNetEvent('nexdev_businesses:server:SetImage', function(business, id, image)
+RegisterNetEvent('nexdev_restaurants:server:SetImage', function(business, id, image)
     local src = source
     if not business or not id or not image then return end
 
@@ -203,10 +203,10 @@ RegisterNetEvent('nexdev_businesses:server:SetImage', function(business, id, ima
     duiTable[id] = image
     db.upsertBusinessDui(business, duiTable)
 
-    TriggerClientEvent('nexdev_businesses:client:SetDUI', -1, business, id, image)
+    TriggerClientEvent('nexdev_restaurants:client:SetDUI', -1, business, id, image)
 end)
 
-RegisterNetEvent('nexdev_businesses:server:ResetImage', function(business, id)
+RegisterNetEvent('nexdev_restaurants:server:ResetImage', function(business, id)
     if not business or not id then return end
 
     if not Config.Businesses[business] then return end
@@ -218,7 +218,7 @@ RegisterNetEvent('nexdev_businesses:server:ResetImage', function(business, id)
     duiTable[id] = nil
     db.upsertBusinessDui(business, duiTable)
 
-    TriggerClientEvent('nexdev_businesses:client:ResetDUI', -1, business, id)
+    TriggerClientEvent('nexdev_restaurants:client:ResetDUI', -1, business, id)
 end)
 
 
@@ -226,7 +226,7 @@ end)
 -- Registers --
 local BusinessRegisters = {}
 
-RegisterNetEvent('nexdev_businesses:server:createBill', function(business, register, data)
+RegisterNetEvent('nexdev_restaurants:server:createBill', function(business, register, data)
     local src = source
     if not business or not register or not data then return end
 
@@ -245,12 +245,12 @@ RegisterNetEvent('nexdev_businesses:server:createBill', function(business, regis
 
     BusinessRegisters[business][register][id] = bill
 
-    TriggerClientEvent('nexdev_businesses:client:billCreated', -1, business, register, id, bill)
+    TriggerClientEvent('nexdev_restaurants:client:billCreated', -1, business, register, id, bill)
     Utils.notify(src, 'success', locale('bill_created'))
 end)
 
 
-RegisterNetEvent('nexdev_businesses:server:payBill', function(business, register, id, mType)
+RegisterNetEvent('nexdev_restaurants:server:payBill', function(business, register, id, mType)
     local src = source
     if not business or not register or not id or not mType then return end
 
@@ -292,7 +292,7 @@ RegisterNetEvent('nexdev_businesses:server:payBill', function(business, register
     -- every employee inside the business gets a useful "X paid $Y" notify on
     -- the client (the broadcast doubles as state sync + audible cue).
     local customerName = Nex.getCharName(src)
-    TriggerClientEvent('nexdev_businesses:client:billDeleted', -1, business, register, id, bill, mType, customerName)
+    TriggerClientEvent('nexdev_restaurants:client:billDeleted', -1, business, register, id, bill, mType, customerName)
 end)
 
 
@@ -306,7 +306,7 @@ end)
 
 
 -- Callbacks --
-lib.callback.register('nexdev_businesses:server:GetBusinessData', function(_, business)
+lib.callback.register('nexdev_restaurants:server:GetBusinessData', function(_, business)
     if not business then return false end
     local duiTable = db.getBusinessDui(business)
     return duiTable or false, BusinessRegisters[business] or false
@@ -314,7 +314,7 @@ end)
 
 -- Live read of business_items keyed by id, computed nutrition included so the
 -- client manager menu doesn't have to do its own decoding.
-lib.callback.register('nexdev_businesses:server:GetAllBusinessItems', function(_, business)
+lib.callback.register('nexdev_restaurants:server:GetAllBusinessItems', function(_, business)
     if not business then return {} end
     local rows = db.getItemsForBusiness(business)
     local out = {}

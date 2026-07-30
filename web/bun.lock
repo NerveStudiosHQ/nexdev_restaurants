@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "nex_businesses-ui",
+      "name": "nexdev_restaurants-ui",
       "dependencies": {
         "react": "^18.3.1",
         "react-dom": "^18.3.1",

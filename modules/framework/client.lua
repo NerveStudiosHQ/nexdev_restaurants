@@ -5,8 +5,8 @@
 -- Framework.name is set by modules/framework/detect.lua.
 --
 -- Re-fires the lifecycle events the rest of this resource listens on:
---   • nexdev_businesses:client:PlayerLoaded
---   • nexdev_businesses:client:UpdateGroup
+--   • nexdev_restaurants:client:PlayerLoaded
+--   • nexdev_restaurants:client:UpdateGroup
 -- ============================================================================
 
 local FW = Framework.name
@@ -78,12 +78,12 @@ end
 
 -- --------------------------------------------------------------------------
 -- Lifecycle bridge. Each framework fires its own load + job-update events;
--- we relay them as nexdev_businesses:client:PlayerLoaded / nexdev_businesses:client:UpdateGroup so the
+-- we relay them as nexdev_restaurants:client:PlayerLoaded / nexdev_restaurants:client:UpdateGroup so the
 -- rest of this resource is framework-agnostic.
 -- --------------------------------------------------------------------------
 
 -- Normalize a framework-native job object into the documented {[name]=grade}
--- shape that every nexdev_businesses:client:UpdateGroup consumer expects. Forwarding the
+-- shape that every nexdev_restaurants:client:UpdateGroup consumer expects. Forwarding the
 -- raw object (e.g. ESX `{name='dairy', grade=0}`) breaks `groups[jobName]`
 -- lookups because the key is `.name`, not `[name]`.
 local function jobToGroups(job)
@@ -99,21 +99,21 @@ if FW == 'esx' then
     RegisterNetEvent('esx:playerLoaded', function(xPlayer)
         CreateThread(function()
             Wait(0)
-            TriggerEvent('nexdev_businesses:client:PlayerLoaded', xPlayer)
+            TriggerEvent('nexdev_restaurants:client:PlayerLoaded', xPlayer)
         end)
     end)
     RegisterNetEvent('esx:setJob', function(job)
-        TriggerEvent('nexdev_businesses:client:UpdateGroup', jobToGroups(job))
+        TriggerEvent('nexdev_restaurants:client:UpdateGroup', jobToGroups(job))
     end)
 elseif FW == 'qb' then
     RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
         CreateThread(function()
             Wait(0)
-            TriggerEvent('nexdev_businesses:client:PlayerLoaded', getPlayerData())
+            TriggerEvent('nexdev_restaurants:client:PlayerLoaded', getPlayerData())
         end)
     end)
     RegisterNetEvent('QBCore:Client:OnJobUpdate', function(job)
-        TriggerEvent('nexdev_businesses:client:UpdateGroup', jobToGroups(job))
+        TriggerEvent('nexdev_restaurants:client:UpdateGroup', jobToGroups(job))
     end)
 elseif FW == 'qbox' then
     -- qbx_core fires both qbx_core:onPlayerLoaded (qbx-native) and the
@@ -121,10 +121,10 @@ elseif FW == 'qbox' then
     RegisterNetEvent('qbx_core:onPlayerLoaded', function()
         CreateThread(function()
             Wait(0)
-            TriggerEvent('nexdev_businesses:client:PlayerLoaded', getPlayerData())
+            TriggerEvent('nexdev_restaurants:client:PlayerLoaded', getPlayerData())
         end)
     end)
     RegisterNetEvent('qbx_core:onJobUpdate', function(job)
-        TriggerEvent('nexdev_businesses:client:UpdateGroup', jobToGroups(job))
+        TriggerEvent('nexdev_restaurants:client:UpdateGroup', jobToGroups(job))
     end)
 end

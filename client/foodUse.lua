@@ -51,7 +51,7 @@ end
 -- beer doesn't drunk-blur the screen — you need to pound a few in close
 -- succession (drain runs 1/tick = 1/10s, so spaced sipping never crosses
 -- the line).
-RegisterNetEvent('nexdev_businesses:client:addAlcohol', function(amount)
+RegisterNetEvent('nexdev_restaurants:client:addAlcohol', function(amount)
     amount = tonumber(amount)
     if not amount or amount <= 0 then return end
 
@@ -153,7 +153,7 @@ local function stopEmote()
 end
 
 -- EATING FOOD --
-lib.callback.register('nexdev_businesses:client:eatFood', function(label, duration, emote, fType)
+lib.callback.register('nexdev_restaurants:client:eatFood', function(label, duration, emote, fType)
     duration = duration or 5000
 
     -- Kick off the emote and keep it alive across the progress bar. Some

@@ -32,7 +32,7 @@ function rb_openCraftPanel(id)
     if type(id) ~= 'string' then return end
 
     CreateThread(function()
-        local payload, err = lib.callback.await('nexdev_businesses:server:getCraftStation', false, id)
+        local payload, err = lib.callback.await('nexdev_restaurants:server:getCraftStation', false, id)
         if not payload then
             lib.notify({ type = 'error', description = err or 'This station is unavailable.' })
             return
@@ -84,7 +84,7 @@ RegisterNUICallback('craftItem', function(data, cb)
     local station = currentStation
     CreateThread(function()
         local ok, err = lib.callback.await(
-            'nexdev_businesses:server:craft', false,
+            'nexdev_restaurants:server:craft', false,
             station, tonumber(data.index), tonumber(data.quantity) or 1
         )
         cb({ ok = ok and true or false, error = err })

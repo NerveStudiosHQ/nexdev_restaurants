@@ -20,7 +20,7 @@ local db = require 'modules.db.main'
 local Utils = require 'modules.utils.server'
 
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_restaurants.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- --------------------------------------------------------------------------
@@ -74,7 +74,7 @@ CreateThread(function()
 
     local seed, err = loadSeedFile()
     if not seed then
-        print(('[nexdev_businesses] itemRegistry: could not load install/items.lua (%s) — skipping seed'):format(tostring(err)))
+        print(('[nexdev_restaurants] itemRegistry: could not load install/items.lua (%s) — skipping seed'):format(tostring(err)))
         return
     end
 
@@ -95,7 +95,7 @@ CreateThread(function()
         end
     end
     invalidateCache()
-    print(('[nexdev_businesses] itemRegistry: seed synced (%s entries)'):format(seeded))
+    print(('[nexdev_restaurants] itemRegistry: seed synced (%s entries)'):format(seeded))
 end)
 
 -- --------------------------------------------------------------------------
@@ -167,7 +167,7 @@ local function resolveAll(includeHidden)
 end
 
 -- Player-facing picker source. Only live, non-hidden, ox-registered items.
-lib.callback.register('nexdev_businesses:server:getAllowedItems', function(_source)
+lib.callback.register('nexdev_restaurants:server:getAllowedItems', function(_source)
     local all = resolveAll(false)
     local out = {}
     for i = 1, #all do
@@ -178,12 +178,12 @@ end)
 
 -- Admin view — includes hidden + missing entries so the registry can be
 -- audited from the in-game panel.
-lib.callback.register('nexdev_businesses:server:adminListAllowedItems', function(source)
+lib.callback.register('nexdev_restaurants:server:adminListAllowedItems', function(source)
     if not isAdmin(source) then return {} end
     return resolveAll(true)
 end)
 
-lib.callback.register('nexdev_businesses:server:adminAddAllowedItem', function(source, data)
+lib.callback.register('nexdev_restaurants:server:adminAddAllowedItem', function(source, data)
     if not isAdmin(source) then return false, 'Not authorized' end
     if type(data) ~= 'table' then return false, 'Invalid request' end
 
@@ -205,7 +205,7 @@ lib.callback.register('nexdev_businesses:server:adminAddAllowedItem', function(s
     return true
 end)
 
-lib.callback.register('nexdev_businesses:server:adminRemoveAllowedItem', function(source, name)
+lib.callback.register('nexdev_restaurants:server:adminRemoveAllowedItem', function(source, name)
     if not isAdmin(source) then return false, 'Not authorized' end
     if type(name) ~= 'string' or not name:match('^[%w_-]+$') then
         return false, 'Invalid item name'

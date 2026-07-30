@@ -64,7 +64,7 @@ end
 -- Browse one dish category (main/side/drink/dessert) or all items if menuType
 -- is nil. Adds picked items into `cart` and bounces back to the cart screen.
 function openItemMenu(menuType)
-    local items = lib.callback.await('nexdev_businesses:server:GetAllBusinessItems', false, cart.business)
+    local items = lib.callback.await('nexdev_restaurants:server:GetAllBusinessItems', false, cart.business)
     local options = {}
 
     for _, item in pairs(items or {}) do
@@ -109,12 +109,12 @@ function openItemMenu(menuType)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:itemMenu',
+        id = 'nexdev_restaurants:order:itemMenu',
         title = locale('order_pickItem'),
-        menu = 'nexdev_businesses:order:cart',
+        menu = 'nexdev_restaurants:order:cart',
         options = options,
     })
-    lib.showContext('nexdev_businesses:order:itemMenu')
+    lib.showContext('nexdev_restaurants:order:itemMenu')
 end
 
 local function browseCategories()
@@ -136,12 +136,12 @@ local function browseCategories()
     }
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:categories',
+        id = 'nexdev_restaurants:order:categories',
         title = locale('order_browseMenu'),
-        menu = 'nexdev_businesses:order:cart',
+        menu = 'nexdev_restaurants:order:cart',
         options = options,
     })
-    lib.showContext('nexdev_businesses:order:categories')
+    lib.showContext('nexdev_restaurants:order:categories')
 end
 
 -- Per-row "remove from cart" so a customer can drop a mis-added item without
@@ -151,9 +151,9 @@ local function showRemoveAction(bId)
     if not it then return openCart() end
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:removeItem',
+        id = 'nexdev_restaurants:order:removeItem',
         title = ('%s ×%s'):format(it.label, it.amount),
-        menu = 'nexdev_businesses:order:cart',
+        menu = 'nexdev_restaurants:order:cart',
         options = {
             {
                 title = locale('order_removeItem'),
@@ -166,7 +166,7 @@ local function showRemoveAction(bId)
             },
         },
     })
-    lib.showContext('nexdev_businesses:order:removeItem')
+    lib.showContext('nexdev_restaurants:order:removeItem')
 end
 
 local function submitOrder()
@@ -185,7 +185,7 @@ local function submitOrder()
         items[#items+1] = { bId = it.bId, amount = it.amount }
     end
 
-    TriggerServerEvent('nexdev_businesses:server:placeOrder',
+    TriggerServerEvent('nexdev_restaurants:server:placeOrder',
         cart.business, cart.orderPointIdx, items, input[1])
 
     cart = nil
@@ -241,11 +241,11 @@ function openCart()
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:cart',
+        id = 'nexdev_restaurants:order:cart',
         title = locale('order_cart_title'):format(cart.total),
         options = options,
     })
-    lib.showContext('nexdev_businesses:order:cart')
+    lib.showContext('nexdev_restaurants:order:cart')
 end
 
 function openCustomerOrderMenu(business, orderPointIdx)
@@ -314,11 +314,11 @@ local function openEmployeeQueueMenu(business)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:queue',
+        id = 'nexdev_restaurants:order:queue',
         title = locale('order_queueTitle'),
         options = options,
     })
-    lib.showContext('nexdev_businesses:order:queue')
+    lib.showContext('nexdev_restaurants:order:queue')
 end
 
 function openOrderActions(business, orderId)
@@ -333,7 +333,7 @@ function openOrderActions(business, orderId)
             description = locale('order_markReadyDesc'),
             icon = 'fa-solid fa-circle-check',
             onSelect = function()
-                TriggerServerEvent('nexdev_businesses:server:markOrderReady', business, orderId)
+                TriggerServerEvent('nexdev_restaurants:server:markOrderReady', business, orderId)
             end,
         }
     end
@@ -344,7 +344,7 @@ function openOrderActions(business, orderId)
             description = locale('order_handOverDesc'),
             icon = 'fa-solid fa-hand-holding',
             onSelect = function()
-                TriggerServerEvent('nexdev_businesses:server:handOverOrder', business, orderId)
+                TriggerServerEvent('nexdev_restaurants:server:handOverOrder', business, orderId)
             end,
         }
     end
@@ -357,7 +357,7 @@ function openOrderActions(business, orderId)
         description = locale('order_handOverDirectDesc'),
         icon = 'fa-solid fa-handshake',
         onSelect = function()
-            TriggerServerEvent('nexdev_businesses:server:handOverDirect', business, orderId)
+            TriggerServerEvent('nexdev_restaurants:server:handOverDirect', business, orderId)
         end,
     }
 
@@ -370,21 +370,21 @@ function openOrderActions(business, orderId)
                 { type = 'input', label = locale('order_cancelReason') },
             })
             if not input then return openOrderActions(business, orderId) end
-            TriggerServerEvent('nexdev_businesses:server:cancelOrder', business, orderId, input[1] or '')
+            TriggerServerEvent('nexdev_restaurants:server:cancelOrder', business, orderId, input[1] or '')
         end,
     }
 
     lib.registerContext({
-        id = 'nexdev_businesses:order:actions',
+        id = 'nexdev_restaurants:order:actions',
         title = locale('order_actionsTitle'):format(orderId, order.total),
-        menu = 'nexdev_businesses:order:queue',
+        menu = 'nexdev_restaurants:order:queue',
         options = options,
     })
-    lib.showContext('nexdev_businesses:order:actions')
+    lib.showContext('nexdev_restaurants:order:actions')
 end
 
 function openEmployeeOrderQueue(business, _orderPointIdx)
-    local fetched = lib.callback.await('nexdev_businesses:server:getOrders', false, business)
+    local fetched = lib.callback.await('nexdev_restaurants:server:getOrders', false, business)
     activeOrders[business] = fetched or {}
     openEmployeeQueueMenu(business)
 end
@@ -393,7 +393,7 @@ end
 -- Live updates from server
 -- ============================================================================
 
-RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderCreated', function(business, orderId, order)
     activeOrders[business] = activeOrders[business] or {}
     activeOrders[business][orderId] = order
 
@@ -407,7 +407,7 @@ RegisterNetEvent('nexdev_businesses:client:orderCreated', function(business, ord
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:client:orderUpdated', function(business, orderId, order)
+RegisterNetEvent('nexdev_restaurants:client:orderUpdated', function(business, orderId, order)
     activeOrders[business] = activeOrders[business] or {}
     activeOrders[business][orderId] = order
 
@@ -422,7 +422,7 @@ RegisterNetEvent('nexdev_businesses:client:orderUpdated', function(business, ord
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:client:orderRemoved', function(business, orderId, reason, snapshot)
+RegisterNetEvent('nexdev_restaurants:client:orderRemoved', function(business, orderId, reason, snapshot)
     if not activeOrders[business] then activeOrders[business] = {} end
     activeOrders[business][orderId] = nil
 
@@ -448,8 +448,8 @@ end)
 -- on startup) and re-broadcasts the matching orderCreated events. Result:
 -- a customer who placed an order before a restart sees "you have N pending
 -- orders waiting" and can walk back to the counter to collect their food.
-AddEventHandler('nexdev_businesses:client:PlayerLoaded', function()
-    TriggerServerEvent('nexdev_businesses:server:claimPendingOrders')
+AddEventHandler('nexdev_restaurants:client:PlayerLoaded', function()
+    TriggerServerEvent('nexdev_restaurants:server:claimPendingOrders')
 end)
 
 -- Same hook for resource restart while already in-game.
@@ -457,6 +457,6 @@ AddEventHandler('onClientResourceStart', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     -- Wait a beat so the server's hydration thread has had time to run.
     SetTimeout(2000, function()
-        TriggerServerEvent('nexdev_businesses:server:claimPendingOrders')
+        TriggerServerEvent('nexdev_restaurants:server:claimPendingOrders')
     end)
 end)

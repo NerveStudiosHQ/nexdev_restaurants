@@ -26,12 +26,12 @@ local function setJobs(v)
     -- (which happens with custom job managers that don't fire the events
     -- Nex framework hooks). This way isJob/isManager are correct even if
     -- our own client-side the nex framework cache is empty.
-    local hasJobAny, isBossOf = lib.callback.await('nexdev_businesses:server:getEmploymentStatus', false, inside)
+    local hasJobAny, isBossOf = lib.callback.await('nexdev_restaurants:server:getEmploymentStatus', false, inside)
     isJob = hasJobAny and true or false
     isManager = isBossOf and true or false
 
     if isJob and not Config.DisableOfflineShops then
-        TriggerServerEvent('nexdev_businesses:server:addEmployee', inside)
+        TriggerServerEvent('nexdev_restaurants:server:addEmployee', inside)
     end
 end
 
@@ -98,7 +98,7 @@ local function enterBusiness(k, v)
     inside = k
     setJobs(v.Job)
 
-    local DUIs, registers = lib.callback.await('nexdev_businesses:server:GetBusinessData', false, inside)
+    local DUIs, registers = lib.callback.await('nexdev_restaurants:server:GetBusinessData', false, inside)
 
     if registers then
         addRegisters(registers)
@@ -128,7 +128,7 @@ local function exitBusiness(k)
     local prev = inside
 
     if isJob and not Config.DisableOfflineShops then
-        TriggerServerEvent('nexdev_businesses:server:removeEmployee', prev)
+        TriggerServerEvent('nexdev_restaurants:server:removeEmployee', prev)
     end
 
     isJob, isManager = false, false
@@ -171,7 +171,7 @@ CreateThread(function()
     -- Fetch DB-stored boss-placed points and merge into Config.Businesses
     -- so the registration loop below treats them identically to config points.
     -- Two passes: business shells first so subsequent rows have a target.
-    local dbPoints = lib.callback.await('nexdev_businesses:server:getPoints', false) or {}
+    local dbPoints = lib.callback.await('nexdev_restaurants:server:getPoints', false) or {}
     for _, row in pairs(dbPoints) do
         if row.point_type == 'business' then
             Points.mergeRow(row.business, 'business', row.id, row.data)
@@ -249,7 +249,7 @@ CreateThread(function()
 end)
 
 -- Boss added a new point in-game; merge it and create the zone live.
-RegisterNetEvent('nexdev_businesses:client:pointAdded', function(business, pointType, dbId, data)
+RegisterNetEvent('nexdev_restaurants:client:pointAdded', function(business, pointType, dbId, data)
     -- New business shell — has to merge BEFORE the existence check below
     -- since a freshly-created business doesn't yet live in Config.Businesses.
     if pointType == 'business' then
@@ -318,7 +318,7 @@ end)
 -- Server pushed a prep-recipe change; mirror it into the local Config so
 -- the manage-prep-recipes UI shows an up-to-date list. ox_inventory's craft
 -- station re-registration is server-side, no client work needed there.
-RegisterNetEvent('nexdev_businesses:client:prepRecipesChanged', function(business, craftingDbId, items)
+RegisterNetEvent('nexdev_restaurants:client:prepRecipesChanged', function(business, craftingDbId, items)
     local b = Config.Businesses[business]
     if not b or not b.Crafting then return end
     local idx = Points.findIndexByDbId(business, 'crafting', craftingDbId)
@@ -330,7 +330,7 @@ end)
 -- corresponding zone / ox_target so the new label / radius / etc. take effect
 -- live without a relog. Index stays stable (Points.replaceRow), so the suffix
 -- ('db<id>') we use to find the old zone is the same one used for the new.
-RegisterNetEvent('nexdev_businesses:client:pointUpdated', function(business, pointType, dbId, data)
+RegisterNetEvent('nexdev_restaurants:client:pointUpdated', function(business, pointType, dbId, data)
     if not Config.Businesses[business] then return end
 
     -- Restore vec3/vec4 types in case the network round-trip flattened them
@@ -392,7 +392,7 @@ RegisterNetEvent('nexdev_businesses:client:pointUpdated', function(business, poi
 end)
 
 -- Boss removed a point; tear down the zone and drop it from Config.Businesses.
-RegisterNetEvent('nexdev_businesses:client:pointRemoved', function(business, pointType, dbId)
+RegisterNetEvent('nexdev_restaurants:client:pointRemoved', function(business, pointType, dbId)
     local suffix = ('db%s'):format(dbId)
 
     if pointType == 'manager' then
@@ -446,7 +446,7 @@ if Config.debugConfig then
     end)
 end
 
-AddEventHandler('nexdev_businesses:client:UpdateGroup', function(newGroups)
+AddEventHandler('nexdev_restaurants:client:UpdateGroup', function(newGroups)
     Groups = newGroups
 
     if not inside then return end
@@ -454,7 +454,7 @@ AddEventHandler('nexdev_businesses:client:UpdateGroup', function(newGroups)
     setJobs(Config.Businesses[inside].Job)
 end)
 
-AddEventHandler('nexdev_businesses:client:PlayerLoaded', function(Player)
+AddEventHandler('nexdev_restaurants:client:PlayerLoaded', function(Player)
     Groups = Player?.Groups
 
     if not inside then return end
@@ -462,7 +462,7 @@ AddEventHandler('nexdev_businesses:client:PlayerLoaded', function(Player)
     setJobs(Config.Businesses[inside].Job)
 end)
 
-RegisterNetEvent('nexdev_businesses:client:SetDUI', function(business, id, image)
+RegisterNetEvent('nexdev_restaurants:client:SetDUI', function(business, id, image)
     if not business or not id or not image or not inside then return end
     if inside ~= business then return end
 
@@ -473,7 +473,7 @@ RegisterNetEvent('nexdev_businesses:client:SetDUI', function(business, id, image
     CachedDuis[#CachedDuis+1] = id
 end)
 
-RegisterNetEvent('nexdev_businesses:client:ResetDUI', function(business, id)
+RegisterNetEvent('nexdev_restaurants:client:ResetDUI', function(business, id)
     if not business or not id or not inside then return end
 
     if inside ~= business then return end
@@ -501,7 +501,7 @@ end)
 
 -- Admin edited a business shell (label / job / society) via /businessadmin.
 -- Mirror the new job binding and re-evaluate employment if we're inside.
-RegisterNetEvent('nexdev_businesses:client:businessUpdated', function(business, jobData)
+RegisterNetEvent('nexdev_restaurants:client:businessUpdated', function(business, jobData)
     local b = Config.Businesses[business]
     if not b or type(jobData) ~= 'table' then return end
 
@@ -520,7 +520,7 @@ end)
 -- Admin deleted a business. Every point zone/target was already torn down by
 -- the per-point pointRemoved broadcasts the server fired first; all that's
 -- left is the shell itself and (if we're standing in it) the zone state.
-RegisterNetEvent('nexdev_businesses:client:businessRemoved', function(business)
+RegisterNetEvent('nexdev_restaurants:client:businessRemoved', function(business)
     if inside == business then exitBusiness(business) end
     destroyBusinessZone(business)
     Config.Businesses[business] = nil

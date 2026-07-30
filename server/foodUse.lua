@@ -15,7 +15,7 @@ local function buffs(source, nutritions, alcoholOverride)
     -- last drink's value — that's what was leaving players drunk for
     -- an hour off a single drink. An event fires exactly once.
     if alcoholOverride and alcoholOverride > 0 then
-        TriggerClientEvent('nexdev_businesses:client:addAlcohol', source, alcoholOverride)
+        TriggerClientEvent('nexdev_restaurants:client:addAlcohol', source, alcoholOverride)
     end
 
     if nutritions.sugar then
@@ -57,7 +57,7 @@ local function buffs(source, nutritions, alcoholOverride)
     -- don't double up. `alcoholOverride` of nil/0 lets the recipe value
     -- through unchanged.
     if nutritions.alcohol and not (alcoholOverride and alcoholOverride > 0) then
-        TriggerClientEvent('nexdev_businesses:client:addAlcohol', source, nutritions.alcohol)
+        TriggerClientEvent('nexdev_restaurants:client:addAlcohol', source, nutritions.alcohol)
     end
 end
 
@@ -79,7 +79,7 @@ local function useItem(_, _, inventory, slot)
     local emote = bItem and bItem.emote or 'burger'
     local nutrition = bItem and Utils.updateNutrition(bItem.recipe) or false
 
-    local success = lib.callback.await('nexdev_businesses:client:eatFood', source, data.label, 5000, emote, data.dish)
+    local success = lib.callback.await('nexdev_restaurants:client:eatFood', source, data.label, 5000, emote, data.dish)
 
     if success and exports.ox_inventory:RemoveItem(source, 'business_tempitem', 1, data, slot) then
         local isFood = data.dish ~= 'drink'

@@ -15,7 +15,7 @@ local Utils = require 'modules.utils.server'
 local encode = json.encode
 
 local function isAdmin(source)
-    return IsPlayerAceAllowed(source, 'nexdev_businesses.admin') or IsPlayerAceAllowed(source, 'command')
+    return IsPlayerAceAllowed(source, 'nexdev_restaurants.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- Same check server/setup.lua uses for /createbusiness (local there, so
@@ -38,7 +38,7 @@ end
 
 -- Returns nil (not {}) when the caller isn't an admin so the client can
 -- tell "no permission" apart from "no businesses yet".
-lib.callback.register('nexdev_businesses:server:adminGetBusinesses', function(source)
+lib.callback.register('nexdev_restaurants:server:adminGetBusinesses', function(source)
     if not isAdmin(source) then return nil end
 
     local pointCounts = {}
@@ -75,7 +75,7 @@ lib.callback.register('nexdev_businesses:server:adminGetBusinesses', function(so
     return out
 end)
 
-lib.callback.register('nexdev_businesses:server:adminUpdateBusiness', function(source, key, data)
+lib.callback.register('nexdev_restaurants:server:adminUpdateBusiness', function(source, key, data)
     if not isAdmin(source) then return false, 'Not authorized' end
 
     local cfg = Config.Businesses[key]
@@ -130,7 +130,7 @@ lib.callback.register('nexdev_businesses:server:adminUpdateBusiness', function(s
     cfg.Job.grade = current.grade
     cfg.Job.societyAccount = current.societyAccount
 
-    TriggerClientEvent('nexdev_businesses:client:businessUpdated', -1, key, {
+    TriggerClientEvent('nexdev_restaurants:client:businessUpdated', -1, key, {
         jobName        = current.jobName,
         label          = current.label,
         grade          = current.grade,
@@ -141,7 +141,7 @@ lib.callback.register('nexdev_businesses:server:adminUpdateBusiness', function(s
     return true
 end)
 
-lib.callback.register('nexdev_businesses:server:adminDeleteBusiness', function(source, key)
+lib.callback.register('nexdev_restaurants:server:adminDeleteBusiness', function(source, key)
     if not isAdmin(source) then return false, 'Not authorized' end
 
     local cfg = Config.Businesses[key]
@@ -160,7 +160,7 @@ lib.callback.register('nexdev_businesses:server:adminDeleteBusiness', function(s
     for _, row in pairs(db.getPoints() or {}) do
         if row.business == key and row.point_type ~= 'business' then
             Points.removeByDbId(key, row.point_type, row.id)
-            TriggerClientEvent('nexdev_businesses:client:pointRemoved', -1, key, row.point_type, row.id)
+            TriggerClientEvent('nexdev_restaurants:client:pointRemoved', -1, key, row.point_type, row.id)
         end
     end
 
@@ -171,7 +171,7 @@ lib.callback.register('nexdev_businesses:server:adminDeleteBusiness', function(s
     db.clearShopStockBusiness(key)
 
     Config.Businesses[key] = nil
-    TriggerClientEvent('nexdev_businesses:client:businessRemoved', -1, key)
+    TriggerClientEvent('nexdev_restaurants:client:businessRemoved', -1, key)
 
     Utils.notify(source, 'success', ('Business "%s" deleted'):format(key))
     return true

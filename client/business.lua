@@ -241,7 +241,7 @@ function createTrayOne(business, tray, i)
                     if not inside then return end
 
                     if Utils.openInventory('stash', ('businessTray_%s_%s'):format(inside, suffix)) == false then
-                        TriggerServerEvent('nexdev_businesses:server:openTray', inside, i)
+                        TriggerServerEvent('nexdev_restaurants:server:openTray', inside, i)
                         Utils.openInventory('stash', ('businessTray_%s_%s'):format(inside, suffix))
                     end
                 end,
@@ -532,7 +532,7 @@ if not Config.DisabledIngredientShop then
                             name = pedId,
                             icon = 'fas fa-shopping-basket',
                             label = locale('manager_viewShop'),
-                            event = 'nexdev_businesses:client:openStore',
+                            event = 'nexdev_restaurants:client:openStore',
                             canInteract = function(_, distance)
                                 return distance < dist
                             end,
@@ -608,7 +608,7 @@ local function offlinePed(business)
                 name = pedId,
                 icon = 'fas fa-shopping-basket',
                 label = locale('manager_viewShop'),
-                event = 'nexdev_businesses:client:openStore',
+                event = 'nexdev_restaurants:client:openStore',
                 id = ('NexdevShop%s'):format(business),
                 canInteract = function(_, distance)
                     return distance < dist
@@ -631,7 +631,7 @@ local function waitForMerge()
     end
 end
 
-RegisterNetEvent('nexdev_businesses:client:openOfflineShop', function(business)
+RegisterNetEvent('nexdev_restaurants:client:openOfflineShop', function(business)
     waitForMerge()
 
     local data = Config.Businesses[business]
@@ -646,12 +646,12 @@ RegisterNetEvent('nexdev_businesses:client:openOfflineShop', function(business)
     offlinePed(business)
 end)
 
-AddEventHandler('nexdev_businesses:client:PlayerLoaded', function()
+AddEventHandler('nexdev_restaurants:client:PlayerLoaded', function()
     if Config.DisableOfflineShops then return end
 
     waitForMerge()
 
-    local shops = lib.callback.await('nexdev_businesses:server:getOfflineShops', false)
+    local shops = lib.callback.await('nexdev_restaurants:server:getOfflineShops', false)
 
     for k, v in pairs(shops) do
         if v.isOpen then
@@ -660,7 +660,7 @@ AddEventHandler('nexdev_businesses:client:PlayerLoaded', function()
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:client:closeOfflineShop', function(business)
+RegisterNetEvent('nexdev_restaurants:client:closeOfflineShop', function(business)
     if not Config.Businesses[business] or not Config.Businesses[business].shop then return end
 
     -- Always remove — same idempotency rationale as offlinePed above. The
@@ -671,7 +671,7 @@ RegisterNetEvent('nexdev_businesses:client:closeOfflineShop', function(business)
     Config.Businesses[business].shop.inuse = false
 end)
 
-RegisterNetEvent('nexdev_businesses:client:openStore', function(data)
+RegisterNetEvent('nexdev_restaurants:client:openStore', function(data)
     local id = data.id
     local index = data.shopId
 
@@ -686,7 +686,7 @@ RegisterNetEvent('nexdev_businesses:client:openStore', function(data)
         if type(openCustomerShop) == 'function' then
             openCustomerShop(business)
         else
-            print('[nexdev_businesses] openCustomerShop not loaded — bundle may be stale')
+            print('[nexdev_restaurants] openCustomerShop not loaded — bundle may be stale')
         end
         return
     end
@@ -700,7 +700,7 @@ AddEventHandler('onResourceStart', function(resource)
     if Config.DisableOfflineShops then return end
 
     waitForMerge()
-    local shops = lib.callback.await('nexdev_businesses:server:getOfflineShops', false)
+    local shops = lib.callback.await('nexdev_restaurants:server:getOfflineShops', false)
 
     for k, v in pairs(shops) do
         if v.isOpen then

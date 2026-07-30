@@ -8,14 +8,14 @@ local createBusiness
 -- in this file throws at load time.
 RegisterCommand('setupbusiness', function(...)
     if openSetupMenu then return openSetupMenu(...) end
-    print('[nexdev_businesses] /setupbusiness: setup menu not initialized — check the F8 console for earlier client errors.')
+    print('[nexdev_restaurants] /setupbusiness: setup menu not initialized — check the F8 console for earlier client errors.')
 end, false)
 
 -- Admin-only on the server side; client just forwards the input. Boss-grade
 -- users use /setupbusiness for everything else.
 RegisterCommand('createbusiness', function(...)
     if createBusiness then return createBusiness(...) end
-    print('[nexdev_businesses] /createbusiness: not initialized — check the F8 console for earlier client errors.')
+    print('[nexdev_restaurants] /createbusiness: not initialized — check the F8 console for earlier client errors.')
 end, false)
 
 lib.locale()
@@ -40,7 +40,7 @@ end
 
 local function send(pointType, data)
     if not currentSetup then return end
-    TriggerServerEvent('nexdev_businesses:server:addPoint', currentSetup, pointType, data)
+    TriggerServerEvent('nexdev_restaurants:server:addPoint', currentSetup, pointType, data)
 end
 
 -- Admin-only: create a new business shell. Boss-grade duties (zone, stations,
@@ -61,7 +61,7 @@ function createBusiness()
 
     -- No grade field — the script auto-resolves the top grade of the job
     -- from ESX at runtime. Whoever holds that grade IS the boss.
-    TriggerServerEvent('nexdev_businesses:server:addPoint', key, 'business', {
+    TriggerServerEvent('nexdev_restaurants:server:addPoint', key, 'business', {
         jobName = input[3],
         label = input[2],
         societyAccount = input[4] ~= '' and input[4] or nil,
@@ -69,12 +69,12 @@ function createBusiness()
 end
 
 -- Asynchronously prompts the boss to pick which business they're configuring.
--- The list comes from the server (which honors the nexdev_businesses.admin
+-- The list comes from the server (which honors the nexdev_restaurants.admin
 -- ace permission as well as job grade), so the picker can't be used to
 -- escalate — every addPoint call is re-validated server-side anyway.
 -- Resolves with the chosen business key, or nil if cancelled / not allowed.
 local function pickBusiness(cb)
-    local resp = lib.callback.await('nexdev_businesses:server:listManageable', false) or {}
+    local resp = lib.callback.await('nexdev_restaurants:server:listManageable', false) or {}
     local managed = resp.businesses or {}
     table.sort(managed, function(a, b) return (a.label or '') < (b.label or '') end)
 
@@ -99,11 +99,11 @@ local function pickBusiness(cb)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:pick',
+        id = 'nexdev_restaurants:setup:pick',
         title = locale('setup_pickBusiness'),
         options = options,
     })
-    lib.showContext('nexdev_businesses:setup:pick')
+    lib.showContext('nexdev_restaurants:setup:pick')
 end
 
 local function addStation()
@@ -318,7 +318,7 @@ local function pickChairProp()
                     -- sit point lands at base + 0.5 (seat height).
                     clearOutline(entity)
                     pickChairActive = false
-                    TriggerServerEvent('nexdev_businesses:server:addPoint', biz, 'chair', {
+                    TriggerServerEvent('nexdev_restaurants:server:addPoint', biz, 'chair', {
                         pos = vec4(anchor.x, anchor.y, anchor.z + 1.0, heading),
                     })
                     notify(locale('setup_chairPicked'), 'success')
@@ -408,7 +408,7 @@ local function addPrepRecipe(stationDbId, stationLabel)
     })
     if not input then return end
 
-    TriggerServerEvent('nexdev_businesses:server:addPrepRecipe', currentSetup, stationDbId, {
+    TriggerServerEvent('nexdev_restaurants:server:addPrepRecipe', currentSetup, stationDbId, {
         name = input[1],
         ingredients = input[2],
         count = input[3],
@@ -429,7 +429,7 @@ local function editPrepRecipe(station, idx, recipe)
     })
     if not input then return showRecipesForStation(station) end
 
-    TriggerServerEvent('nexdev_businesses:server:editPrepRecipe', currentSetup, station.dbId, idx, {
+    TriggerServerEvent('nexdev_restaurants:server:editPrepRecipe', currentSetup, station.dbId, idx, {
         name = input[1],
         ingredients = input[2],
         count = input[3],
@@ -443,9 +443,9 @@ end
 -- can pick Edit or Delete deliberately. Edit prefills, Delete still confirms.
 local function showRecipeActions(station, idx, recipe)
     lib.registerContext({
-        id = 'nexdev_businesses:setup:prepRecipeActions',
+        id = 'nexdev_restaurants:setup:prepRecipeActions',
         title = ('%s ×%s'):format(recipe.name, recipe.count or 1),
-        menu = 'nexdev_businesses:setup:prepRecipes',
+        menu = 'nexdev_restaurants:setup:prepRecipes',
         options = {
             {
                 title = locale('setup_editPrepRecipe'):format(station.label),
@@ -466,14 +466,14 @@ local function showRecipeActions(station, idx, recipe)
                     if confirm ~= 'confirm' then
                         return showRecipesForStation(station)
                     end
-                    TriggerServerEvent('nexdev_businesses:server:removePrepRecipe', currentSetup, station.dbId, idx)
+                    TriggerServerEvent('nexdev_restaurants:server:removePrepRecipe', currentSetup, station.dbId, idx)
                     Wait(150)
                     managePrepRecipes()
                 end,
             },
         },
     })
-    lib.showContext('nexdev_businesses:setup:prepRecipeActions')
+    lib.showContext('nexdev_restaurants:setup:prepRecipeActions')
 end
 
 function showRecipesForStation(station)
@@ -502,18 +502,18 @@ function showRecipesForStation(station)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:prepRecipes',
+        id = 'nexdev_restaurants:setup:prepRecipes',
         title = station.label,
-        menu = 'nexdev_businesses:setup:menu',
+        menu = 'nexdev_restaurants:setup:menu',
         options = options,
     })
-    lib.showContext('nexdev_businesses:setup:prepRecipes')
+    lib.showContext('nexdev_restaurants:setup:prepRecipes')
 end
 
 function managePrepRecipes()
     if not currentSetup then return end
 
-    local stations = lib.callback.await('nexdev_businesses:server:listPrepStations', false, currentSetup) or {}
+    local stations = lib.callback.await('nexdev_restaurants:server:listPrepStations', false, currentSetup) or {}
 
     if #stations == 0 then
         return notify(locale('setup_prepNoStations'), 'error')
@@ -535,12 +535,12 @@ function managePrepRecipes()
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:prepStations',
+        id = 'nexdev_restaurants:setup:prepStations',
         title = locale('setup_managePrep'),
-        menu = 'nexdev_businesses:setup:menu',
+        menu = 'nexdev_restaurants:setup:menu',
         options = options,
     })
-    lib.showContext('nexdev_businesses:setup:prepStations')
+    lib.showContext('nexdev_restaurants:setup:prepStations')
 end
 
 -- Walk-corners workflow for placing / replacing a business polygon zone.
@@ -592,7 +592,7 @@ local function setZone()
                 else
                     zoneSetupActive = false
                     if biz then
-                        TriggerServerEvent('nexdev_businesses:server:addPoint', biz, 'zone', {
+                        TriggerServerEvent('nexdev_restaurants:server:addPoint', biz, 'zone', {
                             points = placed,
                             thickness = thickness,
                         })
@@ -691,7 +691,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[5] == true),
             label = input[1],
             text = input[2],
@@ -710,7 +710,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[7] == true),
             label = input[1],
             text = input[2],
@@ -729,7 +729,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[5] == true),
             label = input[1],
             text = input[2],
@@ -745,7 +745,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[4] == true),
             slots = input[1],
             weight = input[2],
@@ -759,7 +759,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[3] == true),
             label = input[1],
             size = input[2],
@@ -773,7 +773,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[4] == true),
             label = input[1],
             size = input[2],
@@ -786,7 +786,7 @@ local function editPoint(row)
         })
         if not input then return listPoints() end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = resolveCoords(data.coords, input[2] == true),
             size = input[1],
         })
@@ -798,7 +798,7 @@ local function editPoint(row)
 
         -- Zone polygon corners stay; only thickness changes here. To change
         -- corners, the boss runs setZone again which writes a fresh row.
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             points = data.points,
             thickness = input[1],
         })
@@ -823,7 +823,7 @@ local function editPoint(row)
             coords = getPedAnchorVec4()
         end
 
-        TriggerServerEvent('nexdev_businesses:server:updatePoint', currentSetup, pt, row.id, {
+        TriggerServerEvent('nexdev_restaurants:server:updatePoint', currentSetup, pt, row.id, {
             coords = coords,
             label = input[1],
             model = input[2],
@@ -866,7 +866,7 @@ local function pointSubMenu(row)
                     cancel = true,
                 })
                 if confirm ~= 'confirm' then return listPoints() end
-                TriggerServerEvent('nexdev_businesses:server:removePoint', currentSetup, row.point_type, row.id)
+                TriggerServerEvent('nexdev_restaurants:server:removePoint', currentSetup, row.point_type, row.id)
                 Wait(150)
                 listPoints()
             end,
@@ -878,18 +878,18 @@ local function pointSubMenu(row)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:point',
+        id = 'nexdev_restaurants:setup:point',
         title = pointTitle(row.point_type, row.data),
-        menu = 'nexdev_businesses:setup:list',
+        menu = 'nexdev_restaurants:setup:list',
         options = options,
     })
-    lib.showContext('nexdev_businesses:setup:point')
+    lib.showContext('nexdev_restaurants:setup:point')
 end
 
 function listPoints()
     if not currentSetup then return end
 
-    local rows = lib.callback.await('nexdev_businesses:server:listPoints', false, currentSetup) or {}
+    local rows = lib.callback.await('nexdev_restaurants:server:listPoints', false, currentSetup) or {}
 
     local options = {}
     for i = 1, #rows do
@@ -913,12 +913,12 @@ function listPoints()
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:list',
+        id = 'nexdev_restaurants:setup:list',
         title = locale('setup_listPoints'),
-        menu = 'nexdev_businesses:setup:menu',
+        menu = 'nexdev_restaurants:setup:menu',
         options = options,
     })
-    lib.showContext('nexdev_businesses:setup:list')
+    lib.showContext('nexdev_restaurants:setup:list')
 end
 
 local function showMenu()
@@ -927,7 +927,7 @@ local function showMenu()
     local title = cfg and (cfg.Job and cfg.Job.businessName or cfg.Job and cfg.Job.label) or biz or locale('setup_menu_title')
 
     lib.registerContext({
-        id = 'nexdev_businesses:setup:menu',
+        id = 'nexdev_restaurants:setup:menu',
         title = title,
         options = {
             { title = locale('setup_setZone'),      icon = 'fa-solid fa-draw-polygon',  onSelect = setZone,      arrow = true },
@@ -945,7 +945,7 @@ local function showMenu()
             { title = locale('setup_listPoints'),   icon = 'fa-solid fa-list',          onSelect = listPoints,   arrow = true },
         },
     })
-    lib.showContext('nexdev_businesses:setup:menu')
+    lib.showContext('nexdev_restaurants:setup:menu')
 end
 
 function openSetupMenu()
@@ -1021,7 +1021,7 @@ function rb_setupRunZoneWalker(business, thickness)
                 else
                     zoneSetupActive = false
                     if biz then
-                        TriggerServerEvent('nexdev_businesses:server:addPoint', biz, 'zone', {
+                        TriggerServerEvent('nexdev_restaurants:server:addPoint', biz, 'zone', {
                             points = placed, thickness = thickness,
                         })
                         notify(locale('setup_zoneSubmitted'), 'success')

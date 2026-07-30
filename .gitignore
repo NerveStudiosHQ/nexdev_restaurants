@@ -2,7 +2,7 @@
 # Bare pattern (no leading path) so it matches at ANY depth — including when
 # this resource is nested inside a larger server repo.
 # web/dist IS committed: the resource ships its UI pre-built so end users
-# don't need a Node toolchain to run nex_businesses.
+# don't need a Node toolchain to run nexdev_restaurants.
 node_modules/
 
 # Local environment files / editor state.

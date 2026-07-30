@@ -79,7 +79,7 @@ function Utils.isInsideBusiness(source, business)
             cached = { ref = zdata.points, zone = ok and zone or nil }
             businessZoneCache[business] = cached
             if not ok then
-                print(('[nexdev_businesses] failed to build server zone for %s: %s'):format(business, tostring(zone)))
+                print(('[nexdev_restaurants] failed to build server zone for %s: %s'):format(business, tostring(zone)))
             end
         end
         if cached.zone then
@@ -266,7 +266,7 @@ function Utils.addSocietyMoney(business, source, society, amount, reason, transa
         elseif GetResourceState('qb-banking') == 'started' then
             exports['qb-banking']:AddMoney(society, amount, reason or 'Business Sale')
         else
-            print('[nexdev_businesses] addSocietyMoney: Config.Society=qbox but neither qbx_management nor qb-banking is started — money was not deposited.')
+            print('[nexdev_restaurants] addSocietyMoney: Config.Society=qbox but neither qbx_management nor qb-banking is started — money was not deposited.')
         end
     elseif Config.Society == 'esx' then
         -- Boss menu writes society balances directly via SQL on addon_account_data
@@ -281,7 +281,7 @@ function Utils.addSocietyMoney(business, source, society, amount, reason, transa
         )
 
         if (affected or 0) == 0 then
-            print(('[nexdev_businesses] addSocietyMoney: %s does not exist in addon_account_data — open the boss menu once to seed it. %s was not deposited.'):format(accName, tostring(amount)))
+            print(('[nexdev_restaurants] addSocietyMoney: %s does not exist in addon_account_data — open the boss menu once to seed it. %s was not deposited.'):format(accName, tostring(amount)))
         else
             print(('[DEBUG-BUSINESS] addSocietyMoney: +%s deposited to %s via direct SQL'):format(
                 tostring(amount), accName

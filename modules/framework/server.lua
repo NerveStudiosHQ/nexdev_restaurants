@@ -10,9 +10,9 @@
 --
 -- Re-fires the nex-framework-shaped lifecycle events the rest of this
 -- resource subscribes to:
---   • nexdev_businesses:client:PlayerLoaded
---   • nexdev_businesses:client:UpdateGroup
---   • nexdev_businesses:server:JobUpdate
+--   • nexdev_restaurants:client:PlayerLoaded
+--   • nexdev_restaurants:client:UpdateGroup
+--   • nexdev_restaurants:server:JobUpdate
 -- ============================================================================
 
 local FW = Framework.name
@@ -228,25 +228,25 @@ exports('getGroups', function(source)
 end)
 
 -- --------------------------------------------------------------------------
--- Lifecycle bridge. Re-fire nexdev_businesses:server:JobUpdate from whichever framework
+-- Lifecycle bridge. Re-fire nexdev_restaurants:server:JobUpdate from whichever framework
 -- event corresponds to "player changed job".
 -- --------------------------------------------------------------------------
 
 if FW == 'esx' then
     AddEventHandler('esx:setJob', function(playerId, job, lastJob)
         if not playerId then return end
-        TriggerEvent('nexdev_businesses:server:JobUpdate', playerId,
+        TriggerEvent('nexdev_restaurants:server:JobUpdate', playerId,
             lastJob and lastJob.name or nil,
             job and job.name or nil)
     end)
 elseif FW == 'qb' then
     AddEventHandler('QBCore:Server:OnJobUpdate', function(source, newJob)
         if not source then return end
-        TriggerEvent('nexdev_businesses:server:JobUpdate', source, nil, newJob and newJob.name or nil)
+        TriggerEvent('nexdev_restaurants:server:JobUpdate', source, nil, newJob and newJob.name or nil)
     end)
 elseif FW == 'qbox' then
     AddEventHandler('qbx_core:setJob', function(source, newJob)
         if not source then return end
-        TriggerEvent('nexdev_businesses:server:JobUpdate', source, nil, newJob and newJob.name or nil)
+        TriggerEvent('nexdev_restaurants:server:JobUpdate', source, nil, newJob and newJob.name or nil)
     end)
 end

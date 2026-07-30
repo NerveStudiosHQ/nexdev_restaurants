@@ -96,7 +96,7 @@ local function createItem()
         { type = 'select', label = locale('manager_dishType'), options = MenuTypes, default = MenuTypes[1].value, required = true }
     })
 
-    if not input or not input[1] or not input[2] or not input[3] or not input[4] then return lib.showContext('nexdev_businesses:client:MangerMenu') end
+    if not input or not input[1] or not input[2] or not input[3] or not input[4] then return lib.showContext('nexdev_restaurants:client:MangerMenu') end
 
     local data = {
         business = inside,
@@ -106,7 +106,7 @@ local function createItem()
         type = input[4],
     }
 
-    TriggerServerEvent('nexdev_businesses:server:CreatItem', data)
+    TriggerServerEvent('nexdev_restaurants:server:CreatItem', data)
 end
 
 local function MangageItem(id, menuType, inUse, station)
@@ -119,7 +119,7 @@ local function MangageItem(id, menuType, inUse, station)
             onSelect = function()
                 if not inside or not id then return end
 
-                local success, newValue = lib.callback.await('nexdev_businesses:server:ToggleAvailability', false, inside, id)
+                local success, newValue = lib.callback.await('nexdev_restaurants:server:ToggleAvailability', false, inside, id)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -158,7 +158,7 @@ local function MangageItem(id, menuType, inUse, station)
                     image = input[3],
                 }
 
-                local success, newItem = lib.callback.await('nexdev_businesses:server:editItem', false, data)
+                local success, newItem = lib.callback.await('nexdev_restaurants:server:editItem', false, data)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -176,7 +176,7 @@ local function MangageItem(id, menuType, inUse, station)
 
                 if not recipe then return MangageItem(id, menuType, inUse, station) end
 
-                local success, newValue, newInuse = lib.callback.await('nexdev_businesses:server:SetRecipe', false, inside, id, recipe)
+                local success, newValue, newInuse = lib.callback.await('nexdev_restaurants:server:SetRecipe', false, inside, id, recipe)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -203,7 +203,7 @@ local function MangageItem(id, menuType, inUse, station)
 
                 if isSame then return MangageItem(id, menuType, inUse, station) end
 
-                local success, newValue, newInuse = lib.callback.await('nexdev_businesses:server:setStation', false, inside, id, input[1])
+                local success, newValue, newInuse = lib.callback.await('nexdev_restaurants:server:setStation', false, inside, id, input[1])
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
                 item.station = newValue
@@ -223,7 +223,7 @@ local function MangageItem(id, menuType, inUse, station)
 
                 if not input or not input[1] then return MangageItem(id, menuType, inUse, station) end
 
-                local success, newValue, newInuse = lib.callback.await('nexdev_businesses:server:SetEmote', false, inside, id, input[1])
+                local success, newValue, newInuse = lib.callback.await('nexdev_restaurants:server:SetEmote', false, inside, id, input[1])
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -244,7 +244,7 @@ local function MangageItem(id, menuType, inUse, station)
 
                 if not input or not input[1] then return MangageItem(id, menuType, inUse, station) end
 
-                local success, newPrice = lib.callback.await('nexdev_businesses:server:changePrice', false, inside, id, input[1])
+                local success, newPrice = lib.callback.await('nexdev_restaurants:server:changePrice', false, inside, id, input[1])
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -287,7 +287,7 @@ local function MangageItem(id, menuType, inUse, station)
                 local payload = input[1]
                 if payload == nil then payload = false end
 
-                local success, savedAmount = lib.callback.await('nexdev_businesses:server:setNutritionAmount', false, inside, id, payload)
+                local success, savedAmount = lib.callback.await('nexdev_restaurants:server:setNutritionAmount', false, inside, id, payload)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -325,7 +325,7 @@ local function MangageItem(id, menuType, inUse, station)
                 local payload = input[1]
                 if payload == nil then payload = false end
 
-                local success, savedAmount = lib.callback.await('nexdev_businesses:server:setAlcoholAmount', false, inside, id, payload)
+                local success, savedAmount = lib.callback.await('nexdev_restaurants:server:setAlcoholAmount', false, inside, id, payload)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -339,7 +339,7 @@ local function MangageItem(id, menuType, inUse, station)
             title = locale('manager_manageDelete'),
             description = locale('manager_manageDeleteDesc'),
             onSelect = function()
-                local success = lib.callback.await('nexdev_businesses:server:deleteItem', false, inside, id)
+                local success = lib.callback.await('nexdev_restaurants:server:deleteItem', false, inside, id)
 
                 if not success then return MangageItem(id, menuType, inUse, station) end
 
@@ -353,19 +353,19 @@ local function MangageItem(id, menuType, inUse, station)
 
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:ManageItem',
+        id = 'nexdev_restaurants:client:ManageItem',
         title = locale('manager_manageItems'),
-        menu = 'nexdev_businesses:client:ManageMenuItems',
+        menu = 'nexdev_restaurants:client:ManageMenuItems',
         onBack = function()
             ManageTwo(menuType, inUse, station)
         end,
         options = options
     })
 
-    lib.showContext('nexdev_businesses:client:ManageItem')
+    lib.showContext('nexdev_restaurants:client:ManageItem')
 end
 
-RegisterNetEvent('nexdev_businesses:client:AddItem', function(business, id, itemData)
+RegisterNetEvent('nexdev_restaurants:client:AddItem', function(business, id, itemData)
     if not business or not id or not itemData then return end
     if not inside or inside ~= business then return end
 
@@ -433,28 +433,28 @@ function ManageTwo(menuType, inUse, station)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:ManageMenuItems',
+        id = 'nexdev_restaurants:client:ManageMenuItems',
         title = locale('manager_manageItems'),
-        menu = 'nexdev_businesses:client:ManagerMenuOne',
+        menu = 'nexdev_restaurants:client:ManagerMenuOne',
         options = options
     })
 
-    lib.showContext('nexdev_businesses:client:ManageMenuItems')
+    lib.showContext('nexdev_restaurants:client:ManageMenuItems')
 end
 
 local function ManageOne(ignore)
     if not ignore then
-        businessItems = lib.callback.await('nexdev_businesses:server:GetAllBusinessItems', false, inside)
+        businessItems = lib.callback.await('nexdev_restaurants:server:GetAllBusinessItems', false, inside)
     end
 
-    lib.showContext('nexdev_businesses:client:ManagerMenuOne')
+    lib.showContext('nexdev_restaurants:client:ManagerMenuOne')
 end
 
 -- Register Menus that do NOT change --
 lib.registerContext({
-    id = 'nexdev_businesses:client:ManagerMenuOne',
+    id = 'nexdev_restaurants:client:ManagerMenuOne',
     title = locale('manager_manageItems'),
-    menu = 'nexdev_businesses:client:MangerMenu',
+    menu = 'nexdev_restaurants:client:MangerMenu',
     options = {
         {
             title = locale('manager_sortList'),
@@ -510,7 +510,7 @@ local function ManagePainting(id)
                 })
 
                 if not input or not input[1] then return ManagePainting(id) end
-                TriggerServerEvent('nexdev_businesses:server:SetImage', inside, id, input[1])
+                TriggerServerEvent('nexdev_restaurants:server:SetImage', inside, id, input[1])
             end,
             arrow = true,
             icon = 'fa-solid fa-edit',
@@ -521,7 +521,7 @@ local function ManagePainting(id)
         options[#options+1] = {
             title = locale('manager_manageResetPainting'),
             onSelect = function()
-                TriggerServerEvent('nexdev_businesses:server:ResetImage', inside, id)
+                TriggerServerEvent('nexdev_restaurants:server:ResetImage', inside, id)
                 data.url = nil
                 ManagePainting(id)
             end,
@@ -536,13 +536,13 @@ local function ManagePainting(id)
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:ManagePainting',
+        id = 'nexdev_restaurants:client:ManagePainting',
         title = locale('manager_managePaintings'),
-        menu = 'nexdev_businesses:client:PaintingMenu',
+        menu = 'nexdev_restaurants:client:PaintingMenu',
         options = options
     })
 
-    lib.showContext('nexdev_businesses:client:ManagePainting')
+    lib.showContext('nexdev_restaurants:client:ManagePainting')
 end
 
 local function manageOfflineShop()
@@ -570,7 +570,7 @@ local function manageOfflineShop()
             description = locale('manager_offlineShopToggleDesc'),
             icon = enabled and 'fa-solid fa-toggle-on' or 'fa-solid fa-toggle-off',
             onSelect = function()
-                local success = lib.callback.await('nexdev_businesses:server:setOfflineShopEnabled', false, inside, not enabled)
+                local success = lib.callback.await('nexdev_restaurants:server:setOfflineShopEnabled', false, inside, not enabled)
                 if success then
                     -- Mirror immediately so the menu reopens with the right
                     -- label; pointUpdated will land shortly with the same
@@ -587,9 +587,9 @@ local function manageOfflineShop()
             disabled = not enabled,
             onSelect = function()
                 if inuse then
-                    TriggerServerEvent('nexdev_businesses:server:closeOfflineShop', inside)
+                    TriggerServerEvent('nexdev_restaurants:server:closeOfflineShop', inside)
                 else
-                    TriggerServerEvent('nexdev_businesses:server:openOfflineShop', inside)
+                    TriggerServerEvent('nexdev_restaurants:server:openOfflineShop', inside)
                 end
 
                 Wait(100)
@@ -600,13 +600,13 @@ local function manageOfflineShop()
 
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:ManageOfShop',
+        id = 'nexdev_restaurants:client:ManageOfShop',
         title = locale('manager_managerMenu'),
-        menu = 'nexdev_businesses:client:MangerMenu',
+        menu = 'nexdev_restaurants:client:MangerMenu',
         options = Options
     })
 
-    lib.showContext('nexdev_businesses:client:ManageOfShop')
+    lib.showContext('nexdev_restaurants:client:ManageOfShop')
 end
 
 local function openManagerMenu()
@@ -654,13 +654,13 @@ local function openManagerMenu()
             },
             onSelect = function()
                 lib.registerContext({
-                    id = 'nexdev_businesses:client:PaintingMenu',
+                    id = 'nexdev_restaurants:client:PaintingMenu',
                     title = locale('manager_managePaintings'),
-                    menu = 'nexdev_businesses:client:MangerMenu',
+                    menu = 'nexdev_restaurants:client:MangerMenu',
                     options = Paintings
                 })
 
-                lib.showContext('nexdev_businesses:client:PaintingMenu')
+                lib.showContext('nexdev_restaurants:client:PaintingMenu')
             end,
             icon = 'fa-solid fa-bars',
             arrow = true,
@@ -668,12 +668,12 @@ local function openManagerMenu()
     end
 
     lib.registerContext({
-        id = 'nexdev_businesses:client:MangerMenu',
+        id = 'nexdev_restaurants:client:MangerMenu',
         title = locale('manager_managerMenu'),
         options = option
     })
 
-    lib.showContext('nexdev_businesses:client:MangerMenu')
+    lib.showContext('nexdev_restaurants:client:MangerMenu')
 end
 
 local avaiable = {
@@ -704,7 +704,7 @@ function businessIngredients()
     local num = 0
     -- Curated allowed-item registry (install/items.lua seed + in-game admin
     -- additions) instead of the old foodType scan over all of ox_inventory.
-    local allowed = lib.callback.await('nexdev_businesses:server:getAllowedItems', false) or {}
+    local allowed = lib.callback.await('nexdev_restaurants:server:getAllowedItems', false) or {}
     local oxItems = exports.ox_inventory:Items()
     for i = 1, #allowed do
         local it = allowed[i]

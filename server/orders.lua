@@ -203,7 +203,7 @@ local function buildOrderItems(business, rawItems)
     return items, total
 end
 
-RegisterNetEvent('nexdev_businesses:server:placeOrder', function(business, orderPointIdx, rawItems, paymentType)
+RegisterNetEvent('nexdev_restaurants:server:placeOrder', function(business, orderPointIdx, rawItems, paymentType)
     local src = source
     if not business or not orderPointIdx then return end
     if paymentType ~= 'cash' and paymentType ~= 'bank' then paymentType = 'cash' end
@@ -253,7 +253,7 @@ RegisterNetEvent('nexdev_businesses:server:placeOrder', function(business, order
         paymentType, total, encode(items), 'pending'
     )
     if not ok or not newId then
-        print(('[nexdev_businesses] placeOrder: DB insert failed for %s — refunding %s'):format(business, total))
+        print(('[nexdev_restaurants] placeOrder: DB insert failed for %s — refunding %s'):format(business, total))
         Nex.addMoney(src, total, paymentType, 'Order refund (DB error)')
         return Utils.notify(src, 'error', locale('order_paymentFailed'))
     end
@@ -280,10 +280,10 @@ RegisterNetEvent('nexdev_businesses:server:placeOrder', function(business, order
     Orders[business][id] = order
 
     Utils.notify(src, 'success', locale('order_placed'):format(total))
-    TriggerClientEvent('nexdev_businesses:client:orderCreated', -1, business, id, order)
+    TriggerClientEvent('nexdev_restaurants:client:orderCreated', -1, business, id, order)
 end)
 
-RegisterNetEvent('nexdev_businesses:server:markOrderReady', function(business, orderId)
+RegisterNetEvent('nexdev_restaurants:server:markOrderReady', function(business, orderId)
     local src = source
     orderId = tonumber(orderId)
     if not business or not orderId then return end
@@ -303,14 +303,14 @@ RegisterNetEvent('nexdev_businesses:server:markOrderReady', function(business, o
 
     -- Broadcast both updates the local cache and triggers the in-restaurant
     -- "Order #N ready" notify on every employee inside (the actor included).
-    TriggerClientEvent('nexdev_businesses:client:orderUpdated', -1, business, orderId, order)
+    TriggerClientEvent('nexdev_restaurants:client:orderUpdated', -1, business, orderId, order)
     local customerSrc = refreshCustomerSrc(order)
     if customerSrc then
         Utils.notify(customerSrc, 'inform', locale('order_isReady'))
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:server:handOverOrder', function(business, orderId)
+RegisterNetEvent('nexdev_restaurants:server:handOverOrder', function(business, orderId)
     local src = source
     orderId = tonumber(orderId)
     if not business or not orderId then return end
@@ -377,7 +377,7 @@ RegisterNetEvent('nexdev_businesses:server:handOverOrder', function(business, or
     -- "Order #N handed over to <customer> for $<total>" notify to every
     -- employee inside the business. Actor sees the same broadcast — no
     -- separate per-actor notify needed.
-    TriggerClientEvent('nexdev_businesses:client:orderRemoved', -1, business, orderId, 'completed', order)
+    TriggerClientEvent('nexdev_restaurants:client:orderRemoved', -1, business, orderId, 'completed', order)
     Utils.notify(customerSrc, 'success', locale('order_handedOver'))
 end)
 
@@ -386,7 +386,7 @@ end)
 -- trusted to have delivered the food however they did it (counter, parking
 -- lot, drive-by, delivery run). Works whether the customer is online or
 -- not; food was already paid for and the money is in the society account.
-RegisterNetEvent('nexdev_businesses:server:handOverDirect', function(business, orderId)
+RegisterNetEvent('nexdev_restaurants:server:handOverDirect', function(business, orderId)
     local src = source
     orderId = tonumber(orderId)
     if not business or not orderId then return end
@@ -405,13 +405,13 @@ RegisterNetEvent('nexdev_businesses:server:handOverDirect', function(business, o
     db.deleteOrder(order.id)
     Orders[business][orderId] = nil
 
-    TriggerClientEvent('nexdev_businesses:client:orderRemoved', -1, business, orderId, 'completed', order)
+    TriggerClientEvent('nexdev_restaurants:client:orderRemoved', -1, business, orderId, 'completed', order)
     if customerSrc then
         Utils.notify(customerSrc, 'success', locale('order_handedOver'))
     end
 end)
 
-RegisterNetEvent('nexdev_businesses:server:cancelOrder', function(business, orderId, reason)
+RegisterNetEvent('nexdev_restaurants:server:cancelOrder', function(business, orderId, reason)
     local src = source
     orderId = tonumber(orderId)
     if not business or not orderId then return end
@@ -447,10 +447,10 @@ RegisterNetEvent('nexdev_businesses:server:cancelOrder', function(business, orde
     db.deleteOrder(order.id)
     Orders[business][orderId] = nil
     -- 'cancelled' branch — see the handover comment above. Actor included.
-    TriggerClientEvent('nexdev_businesses:client:orderRemoved', -1, business, orderId, 'cancelled', order)
+    TriggerClientEvent('nexdev_restaurants:client:orderRemoved', -1, business, orderId, 'cancelled', order)
 end)
 
-lib.callback.register('nexdev_businesses:server:getOrders', function(source, business)
+lib.callback.register('nexdev_restaurants:server:getOrders', function(source, business)
     if not business then return {} end
     local cfg = Config.Businesses[business]
     if not cfg or not cfg.Job then return {} end
@@ -500,11 +500,11 @@ CreateThread(function()
         -- Push to anyone already in-game so the ticket queue shows it
         -- without a manual refresh. The client filters by their own
         -- `inside` + `isJob` flags.
-        TriggerClientEvent('nexdev_businesses:client:orderCreated', -1, r.business, order.id, order)
+        TriggerClientEvent('nexdev_restaurants:client:orderCreated', -1, r.business, order.id, order)
     end
 
     if restored > 0 then
-        print(('[nexdev_businesses] orders: restored %s active orders from SQL'):format(restored))
+        print(('[nexdev_restaurants] orders: restored %s active orders from SQL'):format(restored))
     end
 end)
 
@@ -513,7 +513,7 @@ end)
 -- we can't subscribe directly server-side). The handler walks Orders for
 -- the requesting player's CID and re-broadcasts the orderCreated event +
 -- a friendly notify so the customer knows their food survived the restart.
-RegisterNetEvent('nexdev_businesses:server:claimPendingOrders', function()
+RegisterNetEvent('nexdev_restaurants:server:claimPendingOrders', function()
     local src = source
     if not src then return end
     local cid = tostring(Nex.getCharId(src))
@@ -524,7 +524,7 @@ RegisterNetEvent('nexdev_businesses:server:claimPendingOrders', function()
         for orderId, order in pairs(queue) do
             if tostring(order.customerCID) == cid then
                 found = found + 1
-                TriggerClientEvent('nexdev_businesses:client:orderCreated', src, business, orderId, order)
+                TriggerClientEvent('nexdev_restaurants:client:orderCreated', src, business, orderId, order)
             end
         end
     end

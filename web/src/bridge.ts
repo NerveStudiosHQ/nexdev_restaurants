@@ -10,7 +10,7 @@ import { useEffect } from 'react';
 export const RESOURCE_NAME =
   // GetParentResourceName is injected by FiveM at runtime.
   // @ts-expect-error - FiveM globals
-  (typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'nexdev_businesses');
+  (typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'nexdev_restaurants');
 
 export const isFiveM = window.location.hostname === `cfx-nui-${RESOURCE_NAME}`.toLowerCase()
   || window.location.protocol === 'nui:'
