@@ -1,5 +1,5 @@
-local Utils = require 'modules.utils.server'
-local db = require 'modules.db.main'
+local Utils = require 'server.utils'
+local db = require 'server.db'
 
 -- Here you can add custom buffs for your stuff
 local function buffs(source, nutritions, alcoholOverride)

@@ -1,4 +1,4 @@
-local Utils = require 'modules.utils.client'
+local Utils = require 'client.utils'
 
 lib.locale()
 

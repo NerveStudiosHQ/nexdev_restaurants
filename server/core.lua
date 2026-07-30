@@ -3,7 +3,7 @@ itemsLoaded = false
 lib.locale()
 
 local inv = exports.ox_inventory
-local Utils = require 'modules.utils.server'
+local Utils = require 'server.utils'
 
 
 --[[
@@ -12,13 +12,13 @@ local Utils = require 'modules.utils.server'
     metadata.description = trashType.description
 ]]
 
-local db = require 'modules.db.main'
-local Utils = require 'modules.utils.server'
+local db = require 'server.db'
+local Utils = require 'server.utils'
 
 local encode = json.encode
 local decode = json.decode
 
--- Use the shared Points helper (modules/points.lua) — it knows about
+-- Use the shared Points helper (shared/points.lua) — it knows about
 -- 'offlineshop' / 'zone' / 'manager' point types. The previous local copy
 -- here silently dropped offline-shop rows because the elseif chain ended
 -- before reaching them, leaving Config.Businesses[business].shop nil after

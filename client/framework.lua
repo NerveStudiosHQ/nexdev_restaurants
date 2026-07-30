@@ -2,7 +2,7 @@
 -- Client-side framework adapter.
 --
 -- Supports ESX (es_extended), QBCore (qb-core), and QBox (qbx_core).
--- Framework.name is set by modules/framework/detect.lua.
+-- Framework.name is set by shared/framework.lua.
 --
 -- Re-fires the lifecycle events the rest of this resource listens on:
 --   • nexdev_restaurants:client:PlayerLoaded

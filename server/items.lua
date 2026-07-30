@@ -1,5 +1,5 @@
-local db = require 'modules.db.main'
-local Utils = require 'modules.utils.server'
+local db = require 'server.db'
+local Utils = require 'server.utils'
 
 local table = lib.table
 

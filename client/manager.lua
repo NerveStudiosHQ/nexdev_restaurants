@@ -11,8 +11,8 @@ local drinkStations = {}
 
 local Emotes = {}
 
-local firstToUpper = require 'modules.utils.client'.firstToUpper
-local openInventory = require 'modules.utils.client'.openInventory
+local firstToUpper = require 'client.utils'.firstToUpper
+local openInventory = require 'client.utils'.openInventory
 
 
 function log(text)
@@ -702,7 +702,7 @@ function businessIngredients()
 
     local banned = biz.bannedIngredients or {}
     local num = 0
-    -- Curated allowed-item registry (install/items.lua seed + in-game admin
+    -- Curated allowed-item registry (shared/items.lua seed + in-game admin
     -- additions) instead of the old foodType scan over all of ox_inventory.
     local allowed = lib.callback.await('nexdev_restaurants:server:getAllowedItems', false) or {}
     local oxItems = exports.ox_inventory:Items()

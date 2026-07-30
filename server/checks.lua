@@ -26,7 +26,7 @@ if not success then return spamError(msg) end
 
 -- Framework detection. Supports ESX, QBCore, and QBox — exactly one of
 -- es_extended / qb-core / qbx_core must be started. Framework.name is set
--- by modules/framework/detect.lua; if it didn't latch, none of them are up.
+-- by shared/framework.lua; if it didn't latch, none of them are up.
 if not Framework or not Framework.name then
     return spamError('No supported framework detected — start one of es_extended / qb-core / qbx_core before nexdev_restaurants')
 end

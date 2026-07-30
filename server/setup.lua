@@ -2,8 +2,8 @@
 -- Handles INSERT/DELETE of business_points rows and live registration
 -- with ox_inventory + broadcasting to clients.
 
-local db = require 'modules.db.main'
-local Utils = require 'modules.utils.server'
+local db = require 'server.db'
+local Utils = require 'server.utils'
 
 local inv = exports.ox_inventory
 local encode = json.encode

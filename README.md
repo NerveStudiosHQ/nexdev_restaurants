@@ -30,7 +30,7 @@ Ships with a custom React + Tailwind UI bundled and ready — no build steps, no
   Sub-1 ingredient quantities (e.g. `kitchenknife:0.01`) act as tools —
   required in the inventory but not consumed.
 - **Curated item picker** — nobody types item codes. Every recipe / prep-recipe / ingredient input is a searchable picker with item art (resource `images/` first, `ox_inventory` web images as fallback), fed by the allowed-item registry.
-- **Allowed-item registry** — seeded from `install/items.lua` into the `business_allowed_items` table on boot; admins add / remove items live in game via `/businessadmin`. The server enforces the list on every recipe write.
+- **Allowed-item registry** — seeded from `shared/items.lua` into the `business_allowed_items` table on boot; admins add / remove items live in game via `/businessadmin`. The server enforces the list on every recipe write.
 - **Admin business editor** (`/businessadmin`) — list every business, create new shells, edit label / job binding / society, and delete a DB-created business (points, items, stock, orders — everything) without touching SQL. Requires ACE `nexdev_restaurants.admin` or `command`.
 - **Locator lines** — while browsing prep stations or placed equipment in the UI, a 3D line is drawn from the player to each point in the world; the hovered row lights up, so you always know which crafting area a menu entry refers to.
 - **Reposition without re-adding** — the setup tool's Points screen and the new "Placed equipment" tab in `/managebusiness` offer *Move here* (snap to your position) and gizmo fine-tuning on every station / stash / prep area / tray / register / counter, preserving the point's DB id so stashes and stations never orphan.
@@ -100,7 +100,7 @@ line. Everything else moved with it:
    ensure ox_target
    ensure nexdev_restaurants
    ```
-3. Open `cfg.lua` and set `Config.Society` to match your framework: `'esx'`, `'qb'`, or `'qbox'`.
+3. Open `config.lua` and set `Config.Society` to match your framework: `'esx'`, `'qb'`, or `'qbox'`.
 4. Start the server. The SQL tables are created automatically on first boot — no manual import needed.
 5. As an admin (ACE-allowed), run `/createbusiness` in-game and follow the prompts to register your first business.
 
@@ -112,18 +112,18 @@ That's it. No build steps, no npm, no compiling.
 
 The resource is protected via the Cfx escrow system. The following Lua files are left open via `escrow_ignore` so you can tweak them to fit your server:
 
-- `cfg.lua` — main config (society banking, UI colors, keybinds, dispatch widget).
+- `config.lua` — main config (society banking, UI colors, keybinds, dispatch widget).
 - `locales/*` — translation strings (these are JSON, edit freely).
-- `install/items.lua` — the allowed-item seed list. Every entry names an
+- `shared/items.lua` — the allowed-item seed list. Every entry names an
   `ox_inventory` item bosses may use in recipes. Seeded into the
   `business_allowed_items` table on boot (existing rows are never touched, so
   in-game changes made via `/businessadmin` always win). Edit freely.
-- `install/ox_items.lua` — ox_inventory **item definitions** for everything in
+- `shared/ox_items.lua` — ox_inventory **item definitions** for everything in
   the seed list. Paste the block into `ox_inventory/data/items.lua` (items must
   exist in ox_inventory or the registry hides them from the pickers), and copy
   `images/*.png` into `ox_inventory/web/images/` for the inventory icons.
 
-Everything else is escrowed. If you need a config option exposed that isn't currently in `cfg.lua`, open a support ticket and we'll look at adding it.
+Everything else is escrowed. If you need a config option exposed that isn't currently in `config.lua`, open a support ticket and we'll look at adding it.
 
 ---
 
@@ -154,7 +154,7 @@ Re-bindable from FiveM's keymap menu under the `nexdev_restaurants` resource.
 
 ## Configuration
 
-Edit `cfg.lua` — that's the only file most servers will touch.
+Edit `config.lua` — that's the only file most servers will touch.
 
 - `Config.Society` — `'esx'` (default), `'qb'` (QBCore — uses qb-banking/qb-management), `'qbox'` (QBox — uses qbx_management), or `'external'` (uses whatever resource is named in `Config.BankingExport`).
 - `Config.BankingExport` — only consulted when `Config.Society = 'external'`. The resource name whose `:addAccountMoney` / `:handleTransaction` exports should receive society deposits.
@@ -163,7 +163,7 @@ Edit `cfg.lua` — that's the only file most servers will touch.
 - `Config.UI.dispatch.*` — order tickets widget keybinds + width.
 - `Config.DisableOfflineShops` — kill switch for the offline ped system across the whole server.
 
-Restart the resource after editing `cfg.lua` for changes to take effect.
+Restart the resource after editing `config.lua` for changes to take effect.
 
 ---
 

@@ -132,7 +132,7 @@ TriggerEvent('chat:addSuggestion', '/stopeffect', 'Clear the drunk effect on you
 
 
 
-local useEmote = require 'modules.utils.client'.useEmote
+local useEmote = require 'client.utils'.useEmote
 
 -- Robust emote stop. prism-emotemenu (the emote menu this script ships with)
 -- exposes a CancelEmote export that properly tears down both the animation

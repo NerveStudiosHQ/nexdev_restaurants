@@ -13,7 +13,7 @@
 -- State:
 --   • `business_shop_stock` (SQL) — authoritative list of what's on the
 --     shelves for each business, counts per item. Read/written from
---     modules/db/main.lua.
+--     server/db.lua.
 --   • `OffLineShops` (this file, in-memory) — light per-business runtime
 --     flag, just `{ isOpen = bool, label = str, coords = vec3 }`. Drives
 --     ped visibility and the proximity check for buys. NOT a copy of the
@@ -33,10 +33,10 @@ local OffLineShops = {}
 
 local employees = {}
 
-local Utils = require 'modules.utils.server'
+local Utils = require 'server.utils'
 local hasJob = Utils.hasJob
 local addSocietyMoney = Utils.addSocietyMoney
-local db = require 'modules.db.main'
+local db = require 'server.db'
 
 -- --------------------------------------------------------------------------
 -- Employee + customer permission gates.

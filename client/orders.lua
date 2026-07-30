@@ -13,7 +13,7 @@
 
 lib.locale()
 
-local firstToUpper = require 'modules.utils.client'.firstToUpper
+local firstToUpper = require 'client.utils'.firstToUpper
 
 local menuTypes = {
     { label = locale('main'),    value = 'main'    },

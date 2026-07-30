@@ -3,15 +3,15 @@
 --
 -- Lets admins list every business, edit a shell's label / job binding /
 -- society account, and delete a DB-created business outright — all in game,
--- without touching SQL by hand. Config-defined businesses (cfg.lua) are
+-- without touching SQL by hand. Config-defined businesses (config.lua) are
 -- listed read-only: their source of truth is the file, not the DB.
 --
 -- Creation still goes through the existing addPoint('business') path so the
 -- validation + broadcast logic stays in one place.
 -- ============================================================================
 
-local db = require 'modules.db.main'
-local Utils = require 'modules.utils.server'
+local db = require 'server.db'
+local Utils = require 'server.utils'
 local encode = json.encode
 
 local function isAdmin(source)
@@ -81,7 +81,7 @@ lib.callback.register('nexdev_restaurants:server:adminUpdateBusiness', function(
     local cfg = Config.Businesses[key]
     if not cfg then return false, 'Unknown business' end
     if not cfg._businessDbId then
-        return false, 'This business is defined in cfg.lua — edit it there'
+        return false, 'This business is defined in config.lua — edit it there'
     end
     if type(data) ~= 'table' then return false, 'Invalid data' end
 
@@ -147,7 +147,7 @@ lib.callback.register('nexdev_restaurants:server:adminDeleteBusiness', function(
     local cfg = Config.Businesses[key]
     if not cfg then return false, 'Unknown business' end
     if not cfg._businessDbId then
-        return false, 'This business is defined in cfg.lua — remove it there'
+        return false, 'This business is defined in config.lua — remove it there'
     end
 
     if teardownOfflineShop then teardownOfflineShop(key) end

@@ -5,7 +5,7 @@
 -- (and every free-typed item-code input) with a curated list of items that
 -- businesses may use as ingredients / recipe components.
 --
---   • Seeded on boot from install/items.lua into `business_allowed_items`
+--   • Seeded on boot from shared/items.lua into `business_allowed_items`
 --     (INSERT IGNORE — existing rows are never touched, so in-game admin
 --     changes always survive restarts).
 --   • Players pick from this list in the UI; they never type item codes.
@@ -16,15 +16,15 @@
 -- curation state, never a stale copy of item metadata.
 -- ============================================================================
 
-local db = require 'modules.db.main'
-local Utils = require 'modules.utils.server'
+local db = require 'server.db'
+local Utils = require 'server.utils'
 
 local function isAdmin(source)
     return IsPlayerAceAllowed(source, 'nexdev_restaurants.admin') or IsPlayerAceAllowed(source, 'command')
 end
 
 -- --------------------------------------------------------------------------
--- Boot-time seed from install/items.lua.
+-- Boot-time seed from shared/items.lua.
 -- --------------------------------------------------------------------------
 
 -- --------------------------------------------------------------------------
@@ -39,11 +39,11 @@ local function invalidateCache()
     allowedSet = nil
 end
 
--- Load install/items.lua without going through ox_lib's require — a plain
+-- Load shared/items.lua without going through ox_lib's require — a plain
 -- LoadResourceFile + load() has no module-path resolution to trip over and
 -- surfaces the real error message when the file itself is broken.
 local function loadSeedFile()
-    local raw = LoadResourceFile(GetCurrentResourceName(), 'install/items.lua')
+    local raw = LoadResourceFile(GetCurrentResourceName(), 'shared/items.lua')
     if not raw or raw == '' then
         return nil, 'file missing or empty'
     end
@@ -54,7 +54,7 @@ local function loadSeedFile()
         raw = raw:sub(4)
     end
 
-    local chunk, err = load(raw, '@install/items.lua')
+    local chunk, err = load(raw, '@shared/items.lua')
     if not chunk then
         return nil, err
     end
@@ -74,7 +74,7 @@ CreateThread(function()
 
     local seed, err = loadSeedFile()
     if not seed then
-        print(('[nexdev_restaurants] itemRegistry: could not load install/items.lua (%s) — skipping seed'):format(tostring(err)))
+        print(('[nexdev_restaurants] itemRegistry: could not load shared/items.lua (%s) — skipping seed'):format(tostring(err)))
         return
     end
 
@@ -112,7 +112,7 @@ local function isHiddenRow(v)
     return v == 1 or v == true
 end
 
--- Global on purpose: called from modules/utils/server.lua and server/setup.lua.
+-- Global on purpose: called from server/utils.lua and server/setup.lua.
 function IsAllowedBusinessItem(name)
     if type(name) ~= 'string' then return false end
     if not allowedSet then

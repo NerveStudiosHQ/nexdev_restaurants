@@ -9,29 +9,34 @@ version '1.0.0'
 lua54 'yes'
 use_experimental_fxv2_oal 'yes'
 
+-- Load order is significant and matches the pre-restructure order exactly.
+-- shared/ runs in both realms, client/ and server/ are realm-scoped, and the
+-- three require()'d modules (client/utils, server/utils, server/db) are
+-- deliberately absent from these lists — ox_lib loads them on demand.
+
 shared_scripts {
     '@ox_lib/init.lua',
-    'modules/framework/detect.lua',
-    'cfg.lua',
+    'shared/framework.lua',
+    'config.lua',
 }
 
 client_scripts {
-    'modules/framework/client.lua',
-    'modules/framework/peds.lua',
-    'client/nui.lua',
+    'client/framework.lua',
+    'client/peds.lua',
+    'client/ui.lua',
     'client/lines.lua',
     'client/crafting.lua',
-    'modules/points.lua',
+    'shared/points.lua',
     'client/business.lua',
-    'client/foodUse.lua',
+    'client/food.lua',
     'client/manager.lua',
     'client/manager_ui.lua',
-    'client/customer_shop.lua',
+    'client/shop.lua',
     'client/registers.lua',
     'client/orders.lua',
-    'client/global.lua',
+    'client/core.lua',
     'client/setup.lua',
-    'client/zone_editor.lua',
+    'client/editor.lua',
     'client/setup_ui.lua',
     'client/admin_ui.lua',
     'client/indicators.lua',
@@ -40,17 +45,17 @@ client_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'modules/framework/server.lua',
+    'server/framework.lua',
     'server/migrations.lua',
-    'modules/points.lua',
-    'server/versionchecks.lua',
-    'server/itemRegistry.lua',
+    'shared/points.lua',
+    'server/checks.lua',
+    'server/registry.lua',
     'server/crafting.lua',
-    'server/global.lua',
-    'server/ingredientShops.lua',
+    'server/core.lua',
+    'server/ingredients.lua',
     'server/items.lua',
-    'server/foodUse.lua',
-    'server/offlineShop.lua',
+    'server/food.lua',
+    'server/shop.lua',
     'server/orders.lua',
     'server/setup.lua',
     'server/admin.lua',
@@ -61,8 +66,10 @@ ui_page 'web/dist/index.html'
 files {
     'locales/*.json',
     'sql.sql',
-    'install/items.lua',
-    'modules/utils/client.lua',
+    'shared/items.lua',
+    -- Required client-side via `require 'client.utils'`, so it must be shipped
+    -- to the client here rather than loaded as a client_script.
+    'client/utils.lua',
     'images/*.png',
     'web/dist/index.html',
     'web/dist/assets/*.js',
@@ -70,8 +77,8 @@ files {
 }
 
 escrow_ignore {
-    'cfg.lua',
-    'install/*',
+    'config.lua',
+    'shared/items.lua',
 }
 
 dependencies {

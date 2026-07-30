@@ -75,7 +75,7 @@ UPDATE `ox_inventory` SET `name` = REPLACE(`name`, 'NexShop', 'NexdevShop')
 
 -- Allowed-item registry. The single source of truth for which ox_inventory
 -- items businesses may use as ingredients / recipe components. Seeded on
--- every boot from install/items.lua (INSERT IGNORE — rows already present
+-- every boot from shared/items.lua (INSERT IGNORE — rows already present
 -- are never touched, so in-game admin changes always win). `hidden` is a
 -- soft delete: admins removing a seeded item flips it to 1 instead of
 -- deleting the row, so the seeder can't resurrect it on the next restart.

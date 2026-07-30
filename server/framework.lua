@@ -5,7 +5,7 @@
 -- exports `getMoney` and `getGroups` that downstream code calls.
 --
 -- Supports ESX (es_extended), QBCore (qb-core), and QBox (qbx_core).
--- Framework.name is set by modules/framework/detect.lua (loaded first via
+-- Framework.name is set by shared/framework.lua (loaded first via
 -- the shared_scripts list in fxmanifest).
 --
 -- Re-fires the nex-framework-shaped lifecycle events the rest of this

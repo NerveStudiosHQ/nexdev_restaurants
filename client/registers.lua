@@ -35,7 +35,7 @@ local items = {}
 
 local currentRegister
 
-local firstToUpper = require 'modules.utils.client'.firstToUpper
+local firstToUpper = require 'client.utils'.firstToUpper
 
 local function getIndex(name)
     for k, v in pairs(cachedBill.items) do

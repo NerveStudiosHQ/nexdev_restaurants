@@ -9,7 +9,7 @@ BusinessesMerged = false
 
 local Groups = Nex.getPlayerGroup()
 
-local Utils = require 'modules.utils.client'
+local Utils = require 'client.utils'
 
 local CachedDuis = {}
 local table = lib.table

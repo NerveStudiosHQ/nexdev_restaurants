@@ -3,7 +3,7 @@
 --
 -- Replaces ox_inventory's craft benches (which required a modified
 -- ox_inventory exposing RegisterCraftStation). Stations and prep areas live
--- in the BusinessCraftStations registry (modules/utils/server.lua); this
+-- in the BusinessCraftStations registry (server/utils.lua); this
 -- file serves their recipes to the React craft panel and executes crafts
 -- using STOCK ox_inventory exports only:
 --   Search('count')  — ingredient checks
@@ -16,7 +16,7 @@
 -- how ox_inventory's crafting treated sub-1 values as durability ticks.
 -- ============================================================================
 
-local Utils = require 'modules.utils.server'
+local Utils = require 'server.utils'
 local inv = exports.ox_inventory
 
 local MAX_QUANTITY = 25

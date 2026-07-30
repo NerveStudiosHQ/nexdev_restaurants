@@ -20,8 +20,8 @@
 -- money to a restart since employees can still complete the order, and on
 -- the rare DB-insert-fail case we refund the customer up-front.
 
-local Utils = require 'modules.utils.server'
-local db = require 'modules.db.main'
+local Utils = require 'server.utils'
+local db = require 'server.db'
 local inv = exports.ox_inventory
 local encode = json.encode
 

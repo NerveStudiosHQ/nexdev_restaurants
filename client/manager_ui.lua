@@ -14,7 +14,7 @@
 -- ox_lib) or any other behaviour outside the manager flow.
 -- ============================================================================
 
-local Utils = require 'modules.utils.client'
+local Utils = require 'client.utils'
 local firstToUpper = Utils.firstToUpper
 local openInventory = Utils.openInventory
 
@@ -159,7 +159,7 @@ end
 -- --------------------------------------------------------------------------
 
 -- Ingredient pool now comes from the curated allowed-item registry
--- (business_allowed_items, seeded from install/items.lua and editable by
+-- (business_allowed_items, seeded from shared/items.lua and editable by
 -- admins in game) instead of scanning ox_inventory for foodType metadata.
 -- The payload shape ({ name, label, type }) is unchanged.
 local function gatherIngredients(banned)

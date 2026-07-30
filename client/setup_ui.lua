@@ -11,7 +11,7 @@
 -- the player is standing where they want the gear, full stop.
 -- ============================================================================
 
-local Utils = require 'modules.utils.client'
+local Utils = require 'client.utils'
 local firstToUpper = Utils.firstToUpper
 
 local setupOpen = false
@@ -37,7 +37,7 @@ local function getPedAnchorVec4()
 end
 
 -- Ingredient pool — same source as manager_ui.lua: the curated allowed-item
--- registry (seeded from install/items.lua, admin-editable in game).
+-- registry (seeded from shared/items.lua, admin-editable in game).
 local function gatherIngredients(banned)
     banned = banned or {}
     local out = {}
