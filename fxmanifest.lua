@@ -9,11 +9,6 @@ version '1.0.0'
 lua54 'yes'
 use_experimental_fxv2_oal 'yes'
 
--- Load order is significant and matches the pre-restructure order exactly.
--- shared/ runs in both realms, client/ and server/ are realm-scoped, and the
--- three require()'d modules (client/utils, server/utils, server/db) are
--- deliberately absent from these lists — ox_lib loads them on demand.
-
 shared_scripts {
     '@ox_lib/init.lua',
     'shared/framework.lua',
@@ -65,11 +60,6 @@ ui_page 'web/dist/index.html'
 
 files {
     'locales/*.json',
-    'sql.sql',
-    'shared/items.lua',
-    -- Required client-side via `require 'client.utils'`, so it must be shipped
-    -- to the client here rather than loaded as a client_script.
-    'client/utils.lua',
     'images/*.png',
     'web/dist/index.html',
     'web/dist/assets/*.js',
