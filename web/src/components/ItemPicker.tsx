@@ -28,6 +28,9 @@ export function ItemImage({
 }) {
   const candidates = useMemo(
     () => [
+      // Dev preview: vite.config.ts serves the resource's images/ folder at
+      // /images, since nui:// URLs resolve to nothing in a browser tab.
+      ...(import.meta.env.DEV ? [`/images/${name}.png`] : []),
       `nui://${RESOURCE_NAME}/images/${name}.png`,
       `nui://ox_inventory/web/images/${name}.png`,
     ],

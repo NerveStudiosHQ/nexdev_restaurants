@@ -16,9 +16,22 @@ export const isFiveM = window.location.hostname === `cfx-nui-${RESOURCE_NAME}`.t
   || window.location.protocol === 'nui:'
   || !!(window as any).invokeNative;
 
+// Dev preview only: src/dev registers a responder so callbacks whose return
+// value the UI actually reads (craftCounts, customerShopRefresh, …) hand back
+// plausible data instead of an empty object. Stripped from production builds.
+type DevResponder = (name: string, data: unknown) => unknown;
+let devResponder: DevResponder | null = null;
+
+export function setDevResponder(fn: DevResponder | null) {
+  devResponder = fn;
+}
+
 export function fetchNui<T = any>(name: string, data: unknown = {}): Promise<T> {
   if (!isFiveM) {
     // Browser preview — just resolve so dialogs can close.
+    if (import.meta.env.DEV && devResponder) {
+      return Promise.resolve((devResponder(name, data) ?? {}) as T);
+    }
     return Promise.resolve({} as T);
   }
   return fetch(`https://${RESOURCE_NAME}/${name}`, {
