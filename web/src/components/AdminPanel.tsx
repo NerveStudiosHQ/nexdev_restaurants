@@ -34,8 +34,8 @@ export default function AdminPanel({
     function onEscape() {
       close();
     }
-    window.addEventListener('nex-admin-escape', onEscape);
-    return () => window.removeEventListener('nex-admin-escape', onEscape);
+    window.addEventListener('nexdev-admin-escape', onEscape);
+    return () => window.removeEventListener('nexdev-admin-escape', onEscape);
   }, [close]);
 
   return (
@@ -44,7 +44,7 @@ export default function AdminPanel({
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
       <div
-        className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[1000px] max-w-[96vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
+        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[1000px] max-w-[96vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
         style={{ height: 'min(680px, 92vh)' }}
       >
         {/* Header */}
@@ -81,7 +81,7 @@ export default function AdminPanel({
             ))}
           </div>
 
-          <div key={tab} className="nex-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
+          <div key={tab} className="nexdev-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
             {tab === 'businesses' ? (
               <BusinessesTab businesses={payload.businesses} />
             ) : (

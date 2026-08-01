@@ -58,17 +58,17 @@ select option {
 /* Range input rendered on top of a custom gradient-fill track (drawn by the
    Slider component). The native track is invisible; only the thumb shows.
    FiveM CEF is WebKit, so only the -webkit-* parts matter in game. */
-input[type='range'].nex-range {
+input[type='range'].nexdev-range {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
-input[type='range'].nex-range::-webkit-slider-runnable-track {
+input[type='range'].nexdev-range::-webkit-slider-runnable-track {
   height: 16px;
   background: transparent;
 }
-input[type='range'].nex-range::-webkit-slider-thumb {
+input[type='range'].nexdev-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
@@ -80,7 +80,7 @@ input[type='range'].nex-range::-webkit-slider-thumb {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   transition: transform 0.12s ease;
 }
-input[type='range'].nex-range::-webkit-slider-thumb:hover {
+input[type='range'].nexdev-range::-webkit-slider-thumb:hover {
   transform: scale(1.1);
 }
 
@@ -93,7 +93,7 @@ input[type='range'].nex-range::-webkit-slider-thumb:hover {
     opacity: 0.25;
   }
 }
-.nex-blink {
+.nexdev-blink {
   animation: nexBlink 1.4s ease-in-out infinite;
 }
 
@@ -108,7 +108,7 @@ input[type='range'].nex-range::-webkit-slider-thumb:hover {
     transform: scale(1) translateY(0);
   }
 }
-.nex-panel-in {
+.nexdev-panel-in {
   animation: nexPanelIn 0.18s ease-out;
 }
 
@@ -120,7 +120,7 @@ input[type='range'].nex-range::-webkit-slider-thumb:hover {
     opacity: 1;
   }
 }
-.nex-fade-in {
+.nexdev-fade-in {
   animation: nexFadeIn 0.14s ease-out;
 }
 
@@ -135,7 +135,7 @@ input[type='range'].nex-range::-webkit-slider-thumb:hover {
     transform: translateY(0);
   }
 }
-.nex-tab-in {
+.nexdev-tab-in {
   animation: nexTabIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -150,6 +150,6 @@ input[type='range'].nex-range::-webkit-slider-thumb:hover {
     transform: translateX(0);
   }
 }
-.nex-slide-in {
+.nexdev-slide-in {
   animation: nexSlideIn 0.25s ease-out;
 }

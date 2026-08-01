@@ -416,7 +416,7 @@ export function Slider({
           step={step}
           value={value}
           onChange={(e) => onChange(parseFloat(e.target.value))}
-          className="nex-range absolute inset-0 w-full h-full"
+          className="nexdev-range absolute inset-0 w-full h-full"
         />
       </div>
       <span className="w-[52px] text-right text-[13px] font-medium text-[#c1c2c5] tabular-nums">
@@ -462,7 +462,7 @@ export function StatusText({ status }: { status: { kind: 'success' | 'error'; te
   if (!status) return null;
   return (
     <div
-      className={`nex-fade-in py-1 text-[12px] ${
+      className={`nexdev-fade-in py-1 text-[12px] ${
         status.kind === 'success' ? 'text-[#909296] font-medium' : 'text-red-400 font-medium'
       }`}
     >

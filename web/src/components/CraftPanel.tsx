@@ -33,8 +33,8 @@ export default function CraftPanel({
     function onEscape() {
       close();
     }
-    window.addEventListener('nex-craft-escape', onEscape);
-    return () => window.removeEventListener('nex-craft-escape', onEscape);
+    window.addEventListener('nexdev-craft-escape', onEscape);
+    return () => window.removeEventListener('nexdev-craft-escape', onEscape);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busyIndex]);
 
@@ -52,7 +52,7 @@ export default function CraftPanel({
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
       <div
-        className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[860px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
+        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[860px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
         style={{ height: 'min(620px, 90vh)' }}
       >
         {/* Header */}
@@ -253,7 +253,7 @@ function CraftCard({
         </div>
       </div>
       {flash && (
-        <div className={`nex-fade-in mt-2 text-[11.5px] font-medium ${flash.ok ? 'text-[#909296]' : 'text-red-400'}`}>
+        <div className={`nexdev-fade-in mt-2 text-[11.5px] font-medium ${flash.ok ? 'text-[#909296]' : 'text-red-400'}`}>
           {flash.text}
         </div>
       )}

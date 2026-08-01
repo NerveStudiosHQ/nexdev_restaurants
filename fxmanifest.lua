@@ -54,6 +54,7 @@ server_scripts {
     'server/orders.lua',
     'server/setup.lua',
     'server/admin.lua',
+    'server/version_check.lua',
 }
 
 ui_page 'web/dist/index.html'

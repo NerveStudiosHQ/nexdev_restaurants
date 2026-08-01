@@ -172,8 +172,8 @@ export default function SetupTool({
         return s;
       });
     }
-    window.addEventListener('nex-setup-escape', onEscape);
-    return () => window.removeEventListener('nex-setup-escape', onEscape);
+    window.addEventListener('nexdev-setup-escape', onEscape);
+    return () => window.removeEventListener('nexdev-setup-escape', onEscape);
   }, [close]);
 
   const NAV: { key: Page['kind']; label: string; icon: string }[] = [
@@ -197,7 +197,7 @@ export default function SetupTool({
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
       <div
-        className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[900px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
+        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[900px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
         style={{ height: 'min(640px, 90vh)' }}
       >
         {/* Header */}
@@ -247,7 +247,7 @@ export default function SetupTool({
           </div>
 
           {/* Content */}
-          <div key={JSON.stringify({ k: page.kind, i: (page as any).spec?.type, s: (page as any).stationDbId, p: (page as any).point?.id })} className="nex-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
+          <div key={JSON.stringify({ k: page.kind, i: (page as any).spec?.type, s: (page as any).stationDbId, p: (page as any).point?.id })} className="nexdev-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
             {page.kind === 'hub' && <HubPage payload={payload} go={(k) => setStack([{ kind: k } as Page])} />}
             {page.kind === 'place' && <PlacePage onPick={(spec) => push({ kind: 'form', spec })} />}
             {page.kind === 'form' && <PlaceForm payload={payload} spec={page.spec} onDone={pop} />}

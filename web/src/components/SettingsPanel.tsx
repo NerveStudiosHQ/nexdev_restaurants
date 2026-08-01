@@ -26,7 +26,7 @@ function savePrefs(p: UiPrefs) {
   } catch {
     /* storage unavailable — session-only */
   }
-  window.dispatchEvent(new CustomEvent('nex-prefs-changed', { detail: p }));
+  window.dispatchEvent(new CustomEvent('nexdev-prefs-changed', { detail: p }));
 }
 
 export default function SettingsPanel({
@@ -52,7 +52,7 @@ export default function SettingsPanel({
       className="absolute inset-0 grid place-items-center pointer-events-none z-40"
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
-      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[460px] max-w-[92vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
+      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[460px] max-w-[92vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
         <div className="h-[50px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center">
           <Icon name="sliders" className="w-4 h-4 text-[#909296] mr-2.5" />
           <span className="flex-1 text-[14px] font-semibold text-white">Interface preferences</span>

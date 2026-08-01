@@ -8,7 +8,7 @@
 -- Framework.name is set by shared/framework.lua (loaded first via
 -- the shared_scripts list in fxmanifest).
 --
--- Re-fires the nex-framework-shaped lifecycle events the rest of this
+-- Re-fires the framework-shaped lifecycle events the rest of this
 -- resource subscribes to:
 --   • nexdev_restaurants:client:PlayerLoaded
 --   • nexdev_restaurants:client:UpdateGroup

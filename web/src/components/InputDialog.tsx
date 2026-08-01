@@ -43,8 +43,8 @@ export default function InputDialog({
       onClose();
       fetchNui('inputCancel', {});
     }
-    window.addEventListener('nex-input-cancel', onEscape);
-    return () => window.removeEventListener('nex-input-cancel', onEscape);
+    window.addEventListener('nexdev-input-cancel', onEscape);
+    return () => window.removeEventListener('nexdev-input-cancel', onEscape);
   }, [onClose]);
 
   const missingRequired = payload.fields.some((f, i) => {
@@ -79,7 +79,7 @@ export default function InputDialog({
       className="absolute inset-0 grid place-items-center pointer-events-none"
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
-      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[440px] max-w-[92vw] max-h-[84vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}>
+      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[440px] max-w-[92vw] max-h-[84vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}>
         <div className="h-[50px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center shrink-0">
           <span className="flex-1 text-[14px] font-semibold text-white truncate">{payload.title}</span>
           <div

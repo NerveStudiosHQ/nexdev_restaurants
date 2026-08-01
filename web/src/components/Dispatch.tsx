@@ -71,8 +71,8 @@ export default function Dispatch({
         return (s + delta + orders.length) % orders.length;
       });
     }
-    window.addEventListener('nex-dispatch-nudge', onNudge);
-    return () => window.removeEventListener('nex-dispatch-nudge', onNudge);
+    window.addEventListener('nexdev-dispatch-nudge', onNudge);
+    return () => window.removeEventListener('nexdev-dispatch-nudge', onNudge);
   }, [orders.length]);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function Dispatch({
 
   return (
     <div className="absolute left-5 top-1/2 -translate-y-1/2 w-[330px] pointer-events-none space-y-2">
-      <div className="nex-slide-in bg-[#141517] border border-[#373a40] rounded-[10px] px-3.5 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+      <div className="nexdev-slide-in bg-[#141517] border border-[#373a40] rounded-[10px] px-3.5 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
         <Icon name="clipboard" className="w-3.5 h-3.5 text-[#909296]" />
         <span className="text-[12.5px] font-semibold text-white">
           Order tickets
@@ -103,7 +103,7 @@ export default function Dispatch({
         return (
           <div
             key={`${o.business}:${o.id}`}
-            className={`nex-slide-in bg-[#1a1b1e] border rounded-[10px] overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-colors ${
+            className={`nexdev-slide-in bg-[#1a1b1e] border rounded-[10px] overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-colors ${
               active ? 'border-white/60' : 'border-[#373a40]'
             }`}
           >

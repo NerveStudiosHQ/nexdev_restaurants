@@ -39,7 +39,7 @@ export const themePayload = {
 // ---------------------------------------------------------------------------
 
 export const contextPayload: ContextPayload = {
-  id: 'nex_business_menu',
+  id: 'nexdev_restaurants_business_menu',
   title: 'Burger Shot — Staff',
   hasBack: true,
   options: [

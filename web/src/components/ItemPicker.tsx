@@ -201,7 +201,7 @@ export default function ItemPicker(props: ItemPickerProps) {
 
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center pointer-events-auto">
-      <div className="nex-panel-in w-[720px] max-w-[94vw] h-[560px] max-h-[90vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col">
+      <div className="nexdev-panel-in w-[720px] max-w-[94vw] h-[560px] max-h-[90vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="h-[52px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
           <span className="text-[14px] font-semibold text-white">{title ?? 'Pick an item'}</span>

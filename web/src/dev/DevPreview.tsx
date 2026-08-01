@@ -357,7 +357,7 @@ const S: Record<string, React.CSSProperties> = {
 export function mountDevPreview() {
   setDevResponder(mockNuiResponse);
   const host = document.createElement('div');
-  host.id = 'nex-dev-preview';
+  host.id = 'nexdev-dev-preview';
   document.body.appendChild(host);
   createRoot(host).render(<DevPreview />);
 }

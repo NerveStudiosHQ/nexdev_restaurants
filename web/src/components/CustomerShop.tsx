@@ -34,8 +34,8 @@ export default function CustomerShop({
     function onEscape() {
       close();
     }
-    window.addEventListener('nex-shop-escape', onEscape);
-    return () => window.removeEventListener('nex-shop-escape', onEscape);
+    window.addEventListener('nexdev-shop-escape', onEscape);
+    return () => window.removeEventListener('nexdev-shop-escape', onEscape);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,7 +71,7 @@ export default function CustomerShop({
       className="absolute inset-0 grid place-items-center pointer-events-none"
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
-      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[760px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`} style={{ height: 'min(600px, 90vh)' }}>
+      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[760px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`} style={{ height: 'min(600px, 90vh)' }}>
         {/* Header */}
         <div className="h-[56px] px-5 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
           <Icon name="store" className="w-[18px] h-[18px] text-white" />
@@ -137,7 +137,7 @@ export default function CustomerShop({
                     </PrimaryButton>
                   </div>
                   {flash && flash.bId === item.bId && (
-                    <div className={`nex-fade-in mt-1.5 text-[11.5px] font-medium ${flash.ok ? 'text-[#909296]' : 'text-red-400'}`}>
+                    <div className={`nexdev-fade-in mt-1.5 text-[11.5px] font-medium ${flash.ok ? 'text-[#909296]' : 'text-red-400'}`}>
                       {flash.text}
                     </div>
                   )}

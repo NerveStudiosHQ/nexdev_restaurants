@@ -28,7 +28,7 @@ if (process.cwd() !== here) process.chdir(here);
 // the fallback cube. Never runs during `build` (apply: 'serve').
 function devItemImages(): Plugin {
   return {
-    name: 'nex-dev-item-images',
+    name: 'nexdev-dev-item-images',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/images', (req, res, next) => {

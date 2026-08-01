@@ -24,8 +24,8 @@ export default function ContextMenu({
       onClose();
       fetchNui('contextClose', {});
     }
-    window.addEventListener('nex-context-escape', onEscape);
-    return () => window.removeEventListener('nex-context-escape', onEscape);
+    window.addEventListener('nexdev-context-escape', onEscape);
+    return () => window.removeEventListener('nexdev-context-escape', onEscape);
   }, [onClose]);
 
   function select(index: number, opt: ContextOption) {
@@ -39,7 +39,7 @@ export default function ContextMenu({
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
       <div
-        className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[400px] max-h-[76vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
+        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[400px] max-h-[76vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
       >
         {/* Header */}
         <div className="h-[50px] px-3 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-1 shrink-0">

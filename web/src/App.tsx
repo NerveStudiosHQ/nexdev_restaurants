@@ -98,7 +98,7 @@ export default function App() {
     setDispatchVisible(!!d?.visible);
   }, []));
   useNuiMessage('dispatchNudge', useCallback((d: { delta: number }) => {
-    window.dispatchEvent(new CustomEvent('nex-dispatch-nudge', { detail: d?.delta ?? 1 }));
+    window.dispatchEvent(new CustomEvent('nexdev-dispatch-nudge', { detail: d?.delta ?? 1 }));
   }, []));
 
   // ---- Escape cascade: dialogs first, then whichever panel is open. The
@@ -110,14 +110,14 @@ export default function App() {
         setSettingsOpen(false);
         // Lua tracks settings state through the settingsClose callback.
         fetchNui('settingsClose', {});
-      } else if (alert) window.dispatchEvent(new CustomEvent('nex-alert-cancel'));
-      else if (input) window.dispatchEvent(new CustomEvent('nex-input-cancel'));
-      else if (context) window.dispatchEvent(new CustomEvent('nex-context-escape'));
-      else if (craftPanel) window.dispatchEvent(new CustomEvent('nex-craft-escape'));
-      else if (adminPanel) window.dispatchEvent(new CustomEvent('nex-admin-escape'));
-      else if (setupTool) window.dispatchEvent(new CustomEvent('nex-setup-escape'));
-      else if (dashboard) window.dispatchEvent(new CustomEvent('nex-dashboard-escape'));
-      else if (customerShop) window.dispatchEvent(new CustomEvent('nex-shop-escape'));
+      } else if (alert) window.dispatchEvent(new CustomEvent('nexdev-alert-cancel'));
+      else if (input) window.dispatchEvent(new CustomEvent('nexdev-input-cancel'));
+      else if (context) window.dispatchEvent(new CustomEvent('nexdev-context-escape'));
+      else if (craftPanel) window.dispatchEvent(new CustomEvent('nexdev-craft-escape'));
+      else if (adminPanel) window.dispatchEvent(new CustomEvent('nexdev-admin-escape'));
+      else if (setupTool) window.dispatchEvent(new CustomEvent('nexdev-setup-escape'));
+      else if (dashboard) window.dispatchEvent(new CustomEvent('nexdev-dashboard-escape'));
+      else if (customerShop) window.dispatchEvent(new CustomEvent('nexdev-shop-escape'));
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

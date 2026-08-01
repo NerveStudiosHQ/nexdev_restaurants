@@ -19,8 +19,8 @@ export default function AlertDialog({
       onClose();
       fetchNui('alertCancel', {});
     }
-    window.addEventListener('nex-alert-cancel', onEscape);
-    return () => window.removeEventListener('nex-alert-cancel', onEscape);
+    window.addEventListener('nexdev-alert-cancel', onEscape);
+    return () => window.removeEventListener('nexdev-alert-cancel', onEscape);
   }, [onClose]);
 
   return (
@@ -28,7 +28,7 @@ export default function AlertDialog({
       className="absolute inset-0 grid place-items-center pointer-events-none"
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
     >
-      <div className={`${visible ? 'nex-panel-in' : ''} pointer-events-auto w-[400px] max-w-[90vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
+      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[400px] max-w-[90vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
         <div className="px-5 pt-4 pb-3">
           <div className="text-[15px] font-semibold text-white">{payload.header}</div>
           {payload.content ? (
