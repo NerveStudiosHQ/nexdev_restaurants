@@ -61,10 +61,22 @@ ui_page 'web/dist/index.html'
 
 files {
     'locales/*.json',
+    -- Loaded client-side through `require 'client.utils'`. ox_lib's client
+    -- require resolves modules with LoadResourceFile, which can only see files
+    -- the client actually downloaded, so this MUST stay listed here. It is not
+    -- a client_script (it returns a module table), so files{} is the only place
+    -- it can live. Dropping this line breaks every client module that requires
+    -- it and cascades into "circular-dependency" errors on the rest.
+    'client/utils.lua',
     'images/*.png',
     'web/dist/index.html',
     'web/dist/assets/*.js',
     'web/dist/assets/*.css',
+    -- The UI font ships with the resource rather than being pulled from
+    -- Google Fonts at runtime: a remote @import from the nui:// origin is
+    -- unreliable, and when it fails the panels silently render in the system
+    -- sans instead of the configured face.
+    'web/dist/assets/*.woff2',
 }
 
 escrow_ignore {
