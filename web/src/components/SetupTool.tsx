@@ -1,13 +1,14 @@
-// /setupbusiness — spec-driven placement tool in the drugcreator shell.
+// /setupbusiness — spec-driven placement terminal on the console shell.
 // Every action maps 1:1 onto the setupAction NUI callback; coords are always
 // captured Lua-side (player position / gizmo), never trusted from here.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchNui } from '../bridge';
 import {
-  Badge, Card, Icon, IconButton, NumberField, OutlineButton, PrimaryButton,
-  Row, SectionLabel, SelectField, TextField, Toggle,
+  Badge, Card, ActionButton, NumberField, OutlineButton, PrimaryButton,
+  Row, SectionLabel, SelectField, sentence, TextField, Toggle,
 } from '../controls';
+import { KeyHint, Shell } from '../shell';
 import { ItemImage, ItemSelectField, ItemMultiField, pointCoords, useLineTargets } from './ItemPicker';
 import type { PrepRecipe, SetupAction, SetupPayload, SetupPoint } from '../types';
 
@@ -176,12 +177,12 @@ export default function SetupTool({
     return () => window.removeEventListener('nexdev-setup-escape', onEscape);
   }, [close]);
 
-  const NAV: { key: Page['kind']; label: string; icon: string }[] = [
-    { key: 'hub', label: 'Overview', icon: 'grid' },
-    { key: 'place', label: 'Place', icon: 'plus' },
-    { key: 'zone', label: 'Zone', icon: 'target' },
-    { key: 'points', label: 'Points', icon: 'pin' },
-    { key: 'recipes', label: 'Prep recipes', icon: 'flask' },
+  const NAV: { key: Page['kind']; label: string }[] = [
+    { key: 'hub', label: 'Overview' },
+    { key: 'place', label: 'Place' },
+    { key: 'zone', label: 'Zone' },
+    { key: 'points', label: 'Points' },
+    { key: 'recipes', label: 'Prep recipes' },
   ];
 
   const title =
@@ -192,82 +193,65 @@ export default function SetupTool({
       : NAV.find((n) => n.key === page.kind)?.label ?? 'Setup';
 
   return (
-    <div
-      className="absolute inset-0 grid place-items-center pointer-events-none"
-      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
+    <Shell
+      visible={visible}
+      kicker="Setup terminal"
+      title={title}
+      subtitle={payload.businessLabel + (payload.jobName ? ` · ${payload.jobName}` : '')}
+      width={1320}
+      height={860}
+      status={payload.capabilities.isAdmin ? <Badge tone="white">Admin</Badge> : undefined}
+      nav={NAV.map((n) => ({ key: n.key, label: n.label }))}
+      activeNav={
+        page.kind === 'form' ? 'place'
+        : page.kind === 'point-edit' ? 'points'
+        : page.kind === 'recipes-station' ? 'recipes'
+        : page.kind
+      }
+      onNav={(k) => setStack([{ kind: k } as Page])}
+      navFooter={
+        <div className="flex items-baseline justify-between">
+          <span className="text-[13px] text-ink-faint">Placed points</span>
+          <span className="text-[14px] font-bold text-acc tabular-nums">{payload.points.length}</span>
+        </div>
+      }
+      onBack={stack.length > 1 ? pop : undefined}
+      onSettings={() => {
+        onOpenSettings();
+        fetchNui('settingsOpen', {});
+      }}
+      onClose={close}
+      footerHint={
+        <span className="flex items-center flex-wrap">
+          <KeyHint keys="Esc">{stack.length > 1 ? 'Back' : 'Close'}</KeyHint>
+          <span className="text-[13px] text-ink-faint">
+            Coordinates are always captured in-game, never typed here.
+          </span>
+        </span>
+      }
     >
       <div
-        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[900px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
-        style={{ height: 'min(640px, 90vh)' }}
+        key={JSON.stringify({ k: page.kind, i: (page as any).spec?.type, s: (page as any).stationDbId, p: (page as any).point?.id })}
+        className="nexdev-tab-in"
       >
-        {/* Header */}
-        <div className="h-[56px] px-5 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
-          {stack.length > 1 && <IconButton icon="chevronLeft" title="Back" onClick={pop} />}
-          <div className="flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-white leading-tight truncate">{title}</div>
-            <div className="text-[11px] text-[#909296] leading-tight truncate">
-              {payload.businessLabel}
-              {payload.jobName ? <span className="font-mono"> · {payload.jobName}</span> : null}
-            </div>
-          </div>
-          {payload.capabilities.isAdmin && <Badge tone="white">admin</Badge>}
-          <IconButton
-            icon="gear"
-            title="UI preferences"
-            onClick={() => {
-              onOpenSettings();
-              fetchNui('settingsOpen', {});
-            }}
-          />
-          <IconButton icon="close" title="Close" onClick={close} />
-        </div>
-
-        <div className="flex-1 min-h-0 flex">
-          {/* Sidebar */}
-          <div className="w-[196px] shrink-0 bg-[#141517] border-r border-[#2c2e33] py-3 px-2 flex flex-col gap-0.5">
-            {NAV.map((n) => {
-              const active =
-                page.kind === n.key ||
-                (n.key === 'place' && page.kind === 'form') ||
-                (n.key === 'points' && page.kind === 'point-edit') ||
-                (n.key === 'recipes' && page.kind === 'recipes-station');
-              return (
-                <div
-                  key={n.key}
-                  onClick={() => setStack([{ kind: n.key } as Page])}
-                  className={`h-9 px-3 rounded-[8px] flex items-center gap-2.5 cursor-pointer transition-colors ${
-                    active ? 'bg-[#25262b] text-white' : 'text-[#909296] hover:text-[#c1c2c5] hover:bg-[#1e1f23]'
-                  }`}
-                >
-                  <Icon name={n.icon} className="w-4 h-4" />
-                  <span className="text-[13px] font-medium">{n.label}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Content */}
-          <div key={JSON.stringify({ k: page.kind, i: (page as any).spec?.type, s: (page as any).stationDbId, p: (page as any).point?.id })} className="nexdev-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
-            {page.kind === 'hub' && <HubPage payload={payload} go={(k) => setStack([{ kind: k } as Page])} />}
-            {page.kind === 'place' && <PlacePage onPick={(spec) => push({ kind: 'form', spec })} />}
-            {page.kind === 'form' && <PlaceForm payload={payload} spec={page.spec} onDone={pop} />}
-            {page.kind === 'zone' && <ZonePage payload={payload} />}
-            {page.kind === 'points' && (
-              <PointsPage payload={payload} onEdit={(point, spec) => push({ kind: 'point-edit', point, spec })} />
-            )}
-            {page.kind === 'point-edit' && (
-              <PointEditForm payload={payload} point={page.point} spec={page.spec} onDone={pop} />
-            )}
-            {page.kind === 'recipes' && (
-              <RecipesPage payload={payload} onPick={(id) => push({ kind: 'recipes-station', stationDbId: id })} />
-            )}
-            {page.kind === 'recipes-station' && (
-              <RecipesStationPage payload={payload} stationDbId={page.stationDbId} />
-            )}
-          </div>
-        </div>
+        {page.kind === 'hub' && <HubPage payload={payload} go={(k) => setStack([{ kind: k } as Page])} />}
+        {page.kind === 'place' && <PlacePage onPick={(spec) => push({ kind: 'form', spec })} />}
+        {page.kind === 'form' && <PlaceForm payload={payload} spec={page.spec} onDone={pop} />}
+        {page.kind === 'zone' && <ZonePage payload={payload} />}
+        {page.kind === 'points' && (
+          <PointsPage payload={payload} onEdit={(point, spec) => push({ kind: 'point-edit', point, spec })} />
+        )}
+        {page.kind === 'point-edit' && (
+          <PointEditForm payload={payload} point={page.point} spec={page.spec} onDone={pop} />
+        )}
+        {page.kind === 'recipes' && (
+          <RecipesPage payload={payload} onPick={(id) => push({ kind: 'recipes-station', stationDbId: id })} />
+        )}
+        {page.kind === 'recipes-station' && (
+          <RecipesStationPage payload={payload} stationDbId={page.stationDbId} />
+        )}
       </div>
-    </div>
+    </Shell>
   );
 }
 
@@ -296,12 +280,12 @@ function HubPage({ payload, go }: { payload: SetupPayload; go: (k: Page['kind'])
         <Card>
           {checks.map((c) => (
             <Row key={c.label} label={c.label} hint={c.ok ? undefined : c.hint}>
-              {c.ok ? <Badge tone="success">done</Badge> : <Badge tone="warning">missing</Badge>}
+              {c.ok ? <Badge tone="success">Done</Badge> : <Badge tone="warning">Missing</Badge>}
             </Row>
           ))}
           <Row label="Offline shop" hint="Optional — sells stocked items while off shift.">
             <Badge tone={payload.shopStatus === 'live' ? 'success' : payload.shopStatus === 'broken' ? 'danger' : 'default'}>
-              {payload.shopStatus}
+              {sentence(payload.shopStatus)}
             </Badge>
           </Row>
         </Card>
@@ -316,11 +300,9 @@ function HubPage({ payload, go }: { payload: SetupPayload; go: (k: Page['kind'])
           <div
             key={b.k}
             onClick={() => go(b.k)}
-            className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-[#2c2e33] hover:border-white/25 transition-colors"
+            className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-nx-400 hover:border-acc/35 transition-colors"
           >
-            <Icon name={b.icon} className="w-[18px] h-[18px] text-white" />
-            <span className="text-[13px] font-medium text-[#c1c2c5]">{b.label}</span>
-            <Icon name="chevronRight" className="w-3.5 h-3.5 text-[#5c5f66] ml-auto" />
+            <span className="text-[14.5px] font-semibold text-ink">{b.label}</span>
           </div>
         ))}
       </div>
@@ -335,7 +317,7 @@ function HubPage({ payload, go }: { payload: SetupPayload; go: (k: Page['kind'])
 function PlacePage({ onPick }: { onPick: (spec: Spec) => void }) {
   return (
     <div>
-      <div className="text-[12px] text-[#909296] mb-3">
+      <div className="text-[13.5px] text-ink-dim mb-3">
         Stand where the equipment should go, then pick a type. The point drops
         at your feet — fine-tune with the gizmo if it's running.
       </div>
@@ -344,22 +326,18 @@ function PlacePage({ onPick }: { onPick: (spec: Spec) => void }) {
           <div
             key={s.type}
             onClick={() => onPick(s)}
-            className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 flex items-start gap-3 cursor-pointer hover:bg-[#2c2e33] hover:border-white/25 transition-colors"
-          >
-            <Icon name={s.icon} className="w-[18px] h-[18px] text-white mt-0.5 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-[13.5px] font-medium text-[#c1c2c5]">{s.title}</div>
-              <div className="text-[11.5px] text-[#909296] leading-snug mt-0.5">{s.blurb}</div>
+            className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3 flex items-start gap-3 cursor-pointer hover:bg-nx-400 hover:border-acc/35 transition-colors"
+          ><div className="min-w-0">
+              <div className="text-[15px] font-semibold text-ink">{s.title}</div>
+              <div className="text-[13px] text-ink-dim leading-snug mt-0.5">{s.blurb}</div>
             </div>
           </div>
         ))}
         {/* Chair is special: no form, two placement modes. */}
-        <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3">
-          <div className="flex items-start gap-3">
-            <Icon name="chair" className="w-[18px] h-[18px] text-white mt-0.5 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] font-medium text-[#c1c2c5]">Chair</div>
-              <div className="text-[11.5px] text-[#909296] leading-snug mt-0.5">
+        <div className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3">
+          <div className="flex items-start gap-3"><div className="min-w-0 flex-1">
+              <div className="text-[15px] font-semibold text-ink">Chair</div>
+              <div className="text-[13px] text-ink-dim leading-snug mt-0.5">
                 A sit anchor for customers.
               </div>
               <div className="flex gap-2 mt-2.5">
@@ -420,7 +398,7 @@ function PlaceForm({ payload, spec, onDone }: { payload: SetupPayload; spec: Spe
 
   return (
     <div className="space-y-3">
-      <div className="text-[12px] text-[#909296]">{spec.blurb}</div>
+      <div className="text-[13.5px] text-ink-dim">{spec.blurb}</div>
       <Card>{fieldControls(spec.fields, values, set)}</Card>
       {payload.gizmoAvailable && (
         <Card>
@@ -436,8 +414,7 @@ function PlaceForm({ payload, spec, onDone }: { payload: SetupPayload; spec: Spe
             act({ type: spec.type, payload: { ...values, useGizmo } });
             onDone();
           }}
-        >
-          <Icon name="pin" className="w-3.5 h-3.5" /> Place at my position
+        >Place at my position
         </PrimaryButton>
       </div>
     </div>
@@ -454,34 +431,33 @@ function ZonePage({ payload }: { payload: SetupPayload }) {
     <div className="space-y-3 max-w-[560px]">
       <Card>
         <Row label="Current zone">
-          {payload.zoneConfigured ? <Badge tone="success">configured</Badge> : <Badge tone="warning">not set</Badge>}
+          {payload.zoneConfigured ? <Badge tone="success">Configured</Badge> : <Badge tone="warning">Not set</Badge>}
         </Row>
         <Row label="Wall height / thickness (m)" hint="How tall the invisible zone walls are.">
           <NumberField value={thickness} onChange={setThickness} min={1} max={50} step={0.5} />
         </Row>
       </Card>
-      <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 text-[12.5px] text-[#909296] leading-relaxed">
+      <div className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3 text-[14px] text-ink-dim leading-relaxed">
         The zone editor puts you in a flying camera:{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">WASD</kbd>{' '}
-        to fly (<kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">Q</kbd>/
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">E</kbd>{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">WASD</kbd>{' '}
+        to fly (<kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">Q</kbd>/
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">E</kbd>{' '}
         down/up, hold SHIFT for speed), mouse to aim.{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">LMB</kbd>{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">LMB</kbd>{' '}
         places a corner under the crosshair (3 minimum),{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">RMB</kbd>{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">RMB</kbd>{' '}
         removes the last one, walls draw live.{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ENTER</kbd>{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">ENTER</kbd>{' '}
         confirms,{' '}
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">X</kbd>/
-        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#141517] border border-[#373a40] text-[11px] text-[#c1c2c5] font-mono">ESC</kbd>{' '}
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">X</kbd>/
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-nx-800 border border-nx-300 text-[13px] text-ink font-mono">ESC</kbd>{' '}
         cancels. The saved area runs as a normal ox_lib poly zone.
       </div>
       <div className="flex justify-end">
         {/* The Lua handler closes the panel itself before starting the
             editor — sending setupClose from here too would race it and the
             zone action could be dropped by the setupOpen guard. */}
-        <PrimaryButton onClick={() => act({ type: 'setZone', payload: { thickness } })}>
-          <Icon name="target" className="w-3.5 h-3.5" /> Open zone editor
+        <PrimaryButton onClick={() => act({ type: 'setZone', payload: { thickness } })}>Open zone editor
         </PrimaryButton>
       </div>
     </div>
@@ -552,9 +528,7 @@ function PointsPage({
   if (payload.points.length === 0) {
     return (
       <div className="h-full grid place-items-center text-center">
-        <div>
-          <Icon name="pin" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-          <div className="text-[13px] text-[#909296]">Nothing placed yet — use the Place screen.</div>
+        <div><div className="text-[14.5px] text-ink-dim">Nothing placed yet — use the Place screen.</div>
         </div>
       </div>
     );
@@ -563,17 +537,14 @@ function PointsPage({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <div className="flex-1 h-9 px-3 bg-[#141517] border border-[#373a40] rounded-[8px] flex items-center gap-2">
-          <Icon name="search" className="w-3.5 h-3.5 text-[#5c5f66]" />
-          <input
+        <div className="flex-1 h-9 px-3 bg-nx-800 border border-nx-300 rounded-[8px] flex items-center gap-2"><input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search points…"
-            className="flex-1 bg-transparent text-[13px] text-[#c1c2c5]"
+            className="flex-1 bg-transparent text-[14.5px] text-ink"
           />
         </div>
-        <span className="text-[11.5px] text-[#5c5f66] inline-flex items-center gap-1">
-          <Icon name="pin" className="w-3 h-3" /> hover to locate
+        <span className="text-[13px] text-ink-faint inline-flex items-center gap-1">hover to locate
         </span>
       </div>
 
@@ -588,18 +559,18 @@ function PointsPage({
               return (
                 <div
                   key={p.id}
-                  className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2 flex items-center gap-2.5"
+                  className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2 flex items-center gap-2.5"
                   onMouseEnter={() => setHovered(p.id)}
                   onMouseLeave={() => setHovered((h) => (h === p.id ? null : h))}
                 >
-                  <span className="grid place-items-center min-w-[42px] h-6 px-1.5 rounded-[6px] bg-[#141517] border border-[#373a40] text-[10px] font-semibold text-[#909296] tabular-nums shrink-0">
+                  <span className="grid place-items-center min-w-[42px] h-6 px-1.5 rounded-[6px] bg-nx-800 border border-nx-300 text-[12px] font-bold text-ink-dim tabular-nums shrink-0">
                     #{p.id}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-medium text-[#c1c2c5] truncate">
+                    <div className="text-[14.5px] font-semibold text-ink truncate">
                       {p.data?.label ?? TYPE_LABEL[p.point_type] ?? p.point_type}
                     </div>
-                    <div className="text-[11px] text-[#909296] truncate">{pointSummary(p)}</div>
+                    <div className="text-[13px] text-ink-dim truncate">{pointSummary(p)}</div>
                   </div>
                   {MOVABLE.has(p.point_type) && (
                     <OutlineButton
@@ -607,8 +578,7 @@ function PointsPage({
                       onClick={() =>
                         act({ type: 'editPoint', payload: { type: p.point_type, id: p.id, data: p.data, moveHere: true } })
                       }
-                    >
-                      <Icon name="pin" className="w-3.5 h-3.5" /> Move here
+                    >Move here
                     </OutlineButton>
                   )}
                   {MOVABLE.has(p.point_type) && payload.gizmoAvailable && (
@@ -617,15 +587,14 @@ function PointsPage({
                       onClick={() =>
                         act({ type: 'editPoint', payload: { type: p.point_type, id: p.id, data: p.data, useGizmo: true } })
                       }
-                    >
-                      <Icon name="target" className="w-3.5 h-3.5" /> Gizmo
+                    >Gizmo
                     </OutlineButton>
                   )}
                   {spec && p.point_type !== 'chair' && (
-                    <IconButton icon="pencil" title="Edit fields" onClick={() => onEdit(p, spec)} />
+                    <ActionButton icon="pencil" title="Edit fields" onClick={() => onEdit(p, spec)} />
                   )}
                   {confirmDel !== p.id ? (
-                    <IconButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(p.id)} />
+                    <ActionButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(p.id)} />
                   ) : (
                     <div className="flex items-center gap-1">
                       <OutlineButton small muted onClick={() => setConfirmDel(null)}>Cancel</OutlineButton>
@@ -679,7 +648,7 @@ function PointEditForm({
 
   return (
     <div className="space-y-3 max-w-[600px]">
-      <div className="text-[12px] text-[#909296]">
+      <div className="text-[13.5px] text-ink-dim">
         Position stays where it is — use “Move here” / gizmo on the Points list
         to reposition. This form only edits the fields.
       </div>
@@ -694,8 +663,7 @@ function PointEditForm({
             });
             onDone();
           }}
-        >
-          <Icon name="check" className="w-3.5 h-3.5" /> Save changes
+        >Save changes
         </PrimaryButton>
       </div>
     </div>
@@ -718,9 +686,7 @@ function RecipesPage({ payload, onPick }: { payload: SetupPayload; onPick: (dbId
   if (payload.prepStations.length === 0) {
     return (
       <div className="h-full grid place-items-center text-center">
-        <div>
-          <Icon name="flask" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-          <div className="text-[13px] text-[#909296]">No prep stations yet — place one first.</div>
+        <div><div className="text-[14.5px] text-ink-dim">No prep stations yet — place one first.</div>
         </div>
       </div>
     );
@@ -728,7 +694,7 @@ function RecipesPage({ payload, onPick }: { payload: SetupPayload; onPick: (dbId
 
   return (
     <div className="space-y-2">
-      <div className="text-[12px] text-[#909296] mb-1">
+      <div className="text-[13.5px] text-ink-dim mb-1">
         Pick a station — hover to draw a line to it in the world.
       </div>
       {payload.prepStations.map((s) => (
@@ -737,19 +703,14 @@ function RecipesPage({ payload, onPick }: { payload: SetupPayload; onPick: (dbId
           onClick={() => onPick(s.dbId)}
           onMouseEnter={() => setHovered(s.dbId)}
           onMouseLeave={() => setHovered((h) => (h === s.dbId ? null : h))}
-          className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-[#2c2e33] hover:border-white/25 transition-colors"
+          className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-nx-400 hover:border-acc/35 transition-colors"
         >
-          <Icon name="flask" className="w-[18px] h-[18px] text-white" />
           <div className="flex-1 min-w-0">
-            <div className="text-[13.5px] font-medium text-[#c1c2c5] truncate">{s.label}</div>
-            <div className="text-[11.5px] text-[#909296]">
+            <div className="text-[15px] font-semibold text-ink truncate">{s.label}</div>
+            <div className="text-[13px] text-ink-dim">
               {s.items.length} recipe{s.items.length === 1 ? '' : 's'}
             </div>
           </div>
-          {s.coords && (
-            <Icon name="pin" className={`w-3.5 h-3.5 ${hovered === s.dbId ? 'text-white' : 'text-[#5c5f66]'}`} />
-          )}
-          <Icon name="chevronRight" className="w-3.5 h-3.5 text-[#5c5f66]" />
         </div>
       ))}
     </div>
@@ -766,11 +727,10 @@ function RecipesStationPage({ payload, stationDbId }: { payload: SetupPayload; s
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] text-[#909296]">
+        <span className="text-[13.5px] text-ink-dim">
           {station.items.length === 0 ? 'No recipes yet — add the first one.' : 'Recipes craftable at this station.'}
         </span>
-        <PrimaryButton small onClick={() => setAdding((v) => !v)}>
-          <Icon name="plus" className="w-3.5 h-3.5" /> {adding ? 'Cancel' : 'Add recipe'}
+        <PrimaryButton small onClick={() => setAdding((v) => !v)}>{adding ? 'Cancel' : 'Add recipe'}
         </PrimaryButton>
       </div>
 
@@ -794,26 +754,25 @@ function RecipesStationPage({ payload, stationDbId }: { payload: SetupPayload; s
           );
         }
         return (
-          <div key={i} className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2.5 flex items-center gap-3">
+          <div key={i} className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2.5 flex items-center gap-3">
             <ItemImage name={r.name} size={30} />
             <div className="flex-1 min-w-0">
-              <div className="text-[13px] font-medium text-[#c1c2c5]">
-                {r.name} <span className="text-[#909296] font-normal">× {r.count}</span>
+              <div className="text-[14.5px] font-semibold text-ink">
+                {r.name} <span className="text-ink-dim font-medium">× {r.count}</span>
               </div>
               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                 {Object.entries(r.ingredients ?? {}).map(([n, q]) => (
-                  <span key={n} className="inline-flex items-center gap-1 pl-0.5 pr-1.5 rounded-[5px] bg-[#1a1b1e] border border-[#373a40] text-[10.5px] text-[#909296]">
+                  <span key={n} className="inline-flex items-center gap-1 pl-0.5 pr-1.5 rounded-[5px] bg-nx-700 border border-nx-300 text-[12.5px] text-ink-dim">
                     <ItemImage name={n} size={14} /> {n} × {q}
                   </span>
                 ))}
               </div>
             </div>
-            <span className="text-[11px] text-[#5c5f66] tabular-nums inline-flex items-center gap-1">
-              <Icon name="clock" className="w-3 h-3" /> {r.duration}ms
+            <span className="text-[13px] text-ink-faint tabular-nums inline-flex items-center gap-1">{r.duration}ms
             </span>
-            <IconButton icon="pencil" title="Edit" onClick={() => setEditing(idx)} />
+            <ActionButton icon="pencil" title="Edit" onClick={() => setEditing(idx)} />
             {confirmDel !== idx ? (
-              <IconButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(idx)} />
+              <ActionButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(idx)} />
             ) : (
               <div className="flex items-center gap-1">
                 <OutlineButton small muted onClick={() => setConfirmDel(null)}>Cancel</OutlineButton>
@@ -858,22 +817,22 @@ function SetupRecipeForm({
   const valid = name.trim() && Object.keys(ings).length > 0;
 
   return (
-    <div className="rounded-[8px] border border-white/25 bg-[#25262b] p-3 space-y-2.5">
+    <div className="rounded-[8px] border border-acc/35 bg-nx-500 p-3 space-y-2.5">
       <div className="grid grid-cols-12 gap-2.5">
         <label className="col-span-6 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Output item</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Output item</div>
           <ItemSelectField items={payload.ingredients} value={name} title="Pick the output item" onChange={setName} />
         </label>
         <label className="col-span-3 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Count</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Count</div>
           <NumberField value={count} onChange={setCount} min={1} max={100} className="w-full" />
         </label>
         <label className="col-span-3 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Duration (ms)</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Duration (ms)</div>
           <NumberField value={duration} onChange={setDuration} min={100} max={60000} className="w-full" />
         </label>
         <label className="col-span-12 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Ingredients</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Ingredients</div>
           <ItemMultiField items={payload.ingredients} value={ings} allowDecimal title="Pick ingredients" onChange={setIngs} />
         </label>
       </div>
@@ -890,8 +849,7 @@ function SetupRecipeForm({
             });
             onDone();
           }}
-        >
-          <Icon name="check" className="w-3.5 h-3.5" /> {mode === 'add' ? 'Add recipe' : 'Save'}
+        >{mode === 'add' ? 'Add recipe' : 'Save'}
         </PrimaryButton>
       </div>
     </div>

@@ -17,6 +17,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setDevResponder } from '../bridge';
+import { BLUE } from './themeProbe';
 import {
   adminPayload, alertPayload, contextPayload, craftPayload, customerShopPayload,
   dashboardPayload, dispatchOrders, inputPayload, mockNuiResponse, setupPayload,
@@ -120,7 +121,7 @@ export default function DevPreview() {
   // ?scene=dashboard,craft&dispatch=1 so a panel can be deep-linked / reloaded
   // straight into the state you were looking at.
   useEffect(() => {
-    post('setTheme', themePayload);
+    post('setTheme', new URLSearchParams(window.location.search).get('theme') === 'blue' ? BLUE : themePayload);
 
     const params = new URLSearchParams(window.location.search);
     const wanted = (params.get('scene') ?? '')
@@ -131,6 +132,12 @@ export default function DevPreview() {
     if (hit.length) {
       hit.forEach((s) => s.open());
       setOpen(new Set(hit.map((s) => s.key)));
+    }
+    if (params.get('open') === 'select') {
+      // Let the scene mount and the portal root settle first.
+      setTimeout(() => {
+        document.querySelector<HTMLElement>('[data-nx-select]')?.click();
+      }, 400);
     }
     if (params.get('dispatch') === '1') {
       setDispatchOn(true);

@@ -2,7 +2,6 @@
 // visibility (dispatchSetVisible), ←/→ cycles tickets (dispatchNudge).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../controls';
 import { loadPrefs } from './SettingsPanel';
 import type { DispatchOrder } from '../types';
 
@@ -88,13 +87,11 @@ export default function Dispatch({
 
   return (
     <div className="absolute left-5 top-1/2 -translate-y-1/2 w-[330px] pointer-events-none space-y-2">
-      <div className="nexdev-slide-in bg-[#141517] border border-[#373a40] rounded-[10px] px-3.5 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-        <Icon name="clipboard" className="w-3.5 h-3.5 text-[#909296]" />
-        <span className="text-[12.5px] font-semibold text-white">
+      <div className="nexdev-slide-in bg-nx-800 border border-nx-300 rounded-[10px] px-3.5 py-2 flex items-center gap-2 shadow-[0_10px_30px_rgba(0,0,0,0.5)]"><span className="text-[14px] font-bold text-white">
           Order tickets
         </span>
-        <span className="text-[11px] text-[#909296] tabular-nums">{sorted.length} open</span>
-        <span className="ml-auto text-[10px] text-[#5c5f66]">←/→ cycle · U hide</span>
+        <span className="text-[13px] text-ink-dim tabular-nums">{sorted.length} open</span>
+        <span className="ml-auto text-[12px] text-ink-faint">←/→ cycle · U hide</span>
       </div>
 
       {sorted.map((o, i) => {
@@ -103,35 +100,35 @@ export default function Dispatch({
         return (
           <div
             key={`${o.business}:${o.id}`}
-            className={`nexdev-slide-in bg-[#1a1b1e] border rounded-[10px] overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-colors ${
-              active ? 'border-white/60' : 'border-[#373a40]'
+            className={`nexdev-slide-in bg-nx-700 border rounded-[10px] overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-colors ${
+              active ? 'border-acc/70' : 'border-nx-300'
             }`}
           >
-            <div className="px-3.5 py-2 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-2">
+            <div className="px-3.5 py-2 bg-nx-800 border-b border-nx-400 flex items-center gap-2">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ background: ageColor(age), boxShadow: `0 0 6px ${ageColor(age)}` }}
               />
-              <span className="text-[12.5px] font-semibold text-white tabular-nums">#{o.id}</span>
-              <span className="text-[12px] text-[#909296] truncate">{o.customerName ?? 'Customer'}</span>
-              <span className="ml-auto text-[11px] tabular-nums" style={{ color: ageColor(age) }}>
+              <span className="text-[14px] font-bold text-white tabular-nums">#{o.id}</span>
+              <span className="text-[13.5px] text-ink-dim truncate">{o.customerName ?? 'Customer'}</span>
+              <span className="ml-auto text-[13px] tabular-nums" style={{ color: ageColor(age) }}>
                 {fmtAge(age)}
               </span>
             </div>
             <div className="px-3.5 py-2 space-y-0.5">
               {(o.items ?? []).map((it, ii) => (
-                <div key={ii} className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#c1c2c5] truncate">
+                <div key={ii} className="flex items-center justify-between text-[13.5px]">
+                  <span className="text-ink truncate">
                     {it.amount}× {it.label ?? it.name ?? it.dish ?? '?'}
                   </span>
-                  <span className="text-[#5c5f66] tabular-nums">${(it.price ?? 0) * (it.amount ?? 1)}</span>
+                  <span className="text-ink-faint tabular-nums">${(it.price ?? 0) * (it.amount ?? 1)}</span>
                 </div>
               ))}
-              <div className="pt-1 mt-1 border-t border-[#2c2e33] flex items-center justify-between">
-                <span className={`text-[11px] font-semibold ${o.status === 'ready' ? 'text-emerald-400' : 'text-[#909296]'}`}>
+              <div className="pt-1 mt-1 border-t border-nx-400 flex items-center justify-between">
+                <span className={`text-[13px] font-bold ${o.status === 'ready' ? 'text-ok' : 'text-ink-dim'}`}>
                   {o.status === 'ready' ? 'READY FOR PICKUP' : 'PENDING'}
                 </span>
-                <span className="text-[12.5px] font-semibold text-white tabular-nums">${o.total}</span>
+                <span className="text-[14px] font-bold text-white tabular-nums">${o.total}</span>
               </div>
             </div>
           </div>

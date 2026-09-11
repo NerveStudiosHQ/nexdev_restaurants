@@ -21,8 +21,7 @@ import type {
 // middleware in vite.config.ts can serve actual art instead of placeholders.
 
 export const themePayload = {
-  font: 'Inter',
-  colors: {},
+  accent: '#ffb03a',
   dispatch: {
     enabled: true,
     toggleKey: 'F6',
@@ -38,21 +37,43 @@ export const themePayload = {
 // ox_lib bridge surfaces
 // ---------------------------------------------------------------------------
 
+// Mirrors what client/ui.lua actually ships: FontAwesome class strings for
+// icons, and hasAction:false on the read-only summary row the register /
+// order flows pin to the top of a menu.
 export const contextPayload: ContextPayload = {
-  id: 'nexdev_restaurants_business_menu',
-  title: 'Burger Shot — Staff',
+  id: 'nexdev_restaurants:client:CreateBill',
+  title: 'Burger Shot — Register 1',
   hasBack: true,
   options: [
     {
-      title: 'Take an order',
-      description: 'Start a new ticket for the customer in front of you',
-      icon: 'clipboard',
+      title: 'Current bill — Marcus Webb',
+      description: 'Ticket #4192 · started 2m ago',
+      icon: 'fa-solid fa-info-circle',
+      hasAction: false,
+      metadata: [
+        { label: 'Double Bleeder ×2', value: '$34' },
+        { label: 'Cheese fries ×1', value: '$8' },
+        { label: 'Sprunk ×2', value: '$6' },
+        { label: 'Total', value: '$48' },
+      ],
+    },
+    {
+      title: 'Add item to bill',
+      description: 'Browse the live menu by course',
+      icon: 'fa-solid fa-circle-plus',
       arrow: true,
     },
     {
+      title: 'Take payment',
+      description: 'Charge $48 to cash or card',
+      icon: 'fa-solid fa-dollar-sign',
+      arrow: true,
+      metadata: [{ label: 'Society cut', value: '$48' }],
+    },
+    {
       title: 'Open dispatch board',
-      description: '3 tickets waiting',
-      icon: 'list',
+      description: '3 tickets waiting on the pass',
+      icon: 'fa-solid fa-clipboard-list',
       metadata: [
         { label: 'Oldest ticket', value: '4m 12s' },
         { label: 'Unpaid', value: '$46' },
@@ -61,18 +82,37 @@ export const contextPayload: ContextPayload = {
     {
       title: 'Prep station',
       description: 'Chop, portion and stock ingredients',
-      icon: 'flask',
+      icon: 'fa-solid fa-mortar-pestle',
       arrow: true,
+    },
+    {
+      title: 'Stock room',
+      description: 'Shared stash for everyone on shift',
+      icon: 'fa-solid fa-box',
+      arrow: true,
+    },
+    {
+      title: 'Menu items',
+      description: '14 dishes live, 3 hidden',
+      icon: 'fa-solid fa-utensils',
+      arrow: true,
+    },
+    {
+      title: 'Offline storefront',
+      description: 'Restock the ped shop shelves',
+      icon: 'fa-solid fa-store',
+      arrow: true,
+      metadata: [{ label: 'Lines in stock', value: '6 / 9' }],
     },
     {
       title: 'Clock out',
       description: 'You are on shift as Line Cook',
-      icon: 'exit',
+      icon: 'fa-solid fa-user-tie',
     },
     {
       title: 'Manager tools',
       description: 'Requires grade 3 or higher',
-      icon: 'lock',
+      icon: 'fa-solid fa-lock',
       disabled: true,
     },
   ],
@@ -191,7 +231,8 @@ function hourlyBuckets(): HourlyBucket[] {
 }
 
 const HOURLY = hourlyBuckets();
-const PEAK = HOURLY.reduce((best, b) => (b.orders > (HOURLY[best]?.orders ?? -1) ? b.hour : best), 0);
+// Revenue-based, matching peakHour() in client/manager_ui.lua.
+const PEAK = HOURLY.reduce((best, b) => (b.revenue > (HOURLY[best]?.revenue ?? -1) ? b.hour : best), 0);
 
 const activity: ActivityEntry[] = [
   { type: 'order_placed', ageMs: 14_000, orderId: 1043, customer: 'Dmitri Volkov', total: 41 },

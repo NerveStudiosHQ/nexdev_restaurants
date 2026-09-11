@@ -1,18 +1,21 @@
-// /managebusiness — the boss dashboard, drawn in the drugcreator shell:
-// fixed centered panel, dark header, 196px sidebar nav, scrollable content.
+// /managebusiness — the boss dashboard. This is the business editor: menu
+// items, prep recipes, equipment placement, the offline shop, wall art and the
+// live order queue, all on one console screen (see shell.tsx for the chrome).
+//
 // Every mutation goes through the single dashboardAction NUI callback and the
 // Lua side pushes a fresh payload via updateManagerDashboard.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchNui } from '../bridge';
 import {
-  Badge, Card, Icon, IconButton, NumberField, OutlineButton, PrimaryButton,
-  Row, SectionLabel, SelectField, Stepper, TextField, Toggle,
+  Badge, Card, ActionButton, NumberField, OutlineButton, PrimaryButton,
+  Row, SectionLabel, SelectField, sentence, Stepper, TextField, Toggle,
 } from '../controls';
+import { KeyHint, Shell, TextButton } from '../shell';
 import ItemPicker, { ItemImage, ItemSelectField, ItemMultiField, pointCoords, useLineTargets } from './ItemPicker';
 import type {
   BusinessItem, DashboardAction, DashboardPayload, DispatchOrder,
-  PrepRecipe, PrepStation, SetupPoint,
+  HourlyBucket, PrepRecipe, PrepStation, SetupPoint,
 } from '../types';
 
 function act(action: DashboardAction) {
@@ -21,14 +24,14 @@ function act(action: DashboardAction) {
 
 type TabKey = 'overview' | 'items' | 'prep' | 'equipment' | 'shop' | 'art' | 'queue';
 
-const TABS: { key: TabKey; label: string; icon: string; show: (p: DashboardPayload) => boolean }[] = [
-  { key: 'overview', label: 'Overview', icon: 'grid', show: () => true },
-  { key: 'items', label: 'Menu items', icon: 'list', show: () => true },
-  { key: 'prep', label: 'Prep recipes', icon: 'flask', show: (p) => p.capabilities.canManagePrep },
-  { key: 'equipment', label: 'Equipment', icon: 'pin', show: (p) => p.capabilities.isManager && (p.points?.length ?? 0) > 0 },
-  { key: 'shop', label: 'Offline shop', icon: 'store', show: (p) => p.capabilities.canManageShop && !!p.shop },
-  { key: 'art', label: 'Wall art', icon: 'image', show: (p) => p.capabilities.canManagePaintings && p.paintings.length > 0 },
-  { key: 'queue', label: 'Live queue', icon: 'clipboard', show: () => true },
+const TABS: { key: TabKey; label: string; show: (p: DashboardPayload) => boolean }[] = [
+  { key: 'overview', label: 'Overview', show: () => true },
+  { key: 'items', label: 'Menu items', show: () => true },
+  { key: 'prep', label: 'Prep recipes', show: (p) => p.capabilities.canManagePrep },
+  { key: 'equipment', label: 'Equipment', show: (p) => p.capabilities.isManager && (p.points?.length ?? 0) > 0 },
+  { key: 'shop', label: 'Offline shop', show: (p) => p.capabilities.canManageShop && !!p.shop },
+  { key: 'art', label: 'Wall art', show: (p) => p.capabilities.canManagePaintings && p.paintings.length > 0 },
+  { key: 'queue', label: 'Live queue', show: () => true },
 ];
 
 export default function ManagerDashboard({
@@ -66,84 +69,80 @@ export default function ManagerDashboard({
 
   const bizOrders = orders.filter((o) => o.business === payload.business);
 
+  const nav = useMemo(
+    () =>
+      tabs.map((t) => ({
+        key: t.key,
+        label: t.label,
+        badge: t.key === 'queue' ? bizOrders.length : t.key === 'items' ? payload.items.length : undefined,
+      })),
+    [tabs, bizOrders.length, payload.items.length],
+  );
+
   return (
-    <div
-      className="absolute inset-0 grid place-items-center pointer-events-none"
-      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
-    >
-      <div
-        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[1100px] max-w-[96vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
-        style={{ height: 'min(740px, 92vh)' }}
-      >
-        {/* Header */}
-        <div className="h-[56px] px-5 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
-          <div className="grid place-items-center w-8 h-8 rounded-[8px] bg-white text-black font-bold text-[13px]">
-            {(payload.businessLabel || '?').slice(0, 1).toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-white leading-tight truncate">
-              {payload.businessLabel}
-            </div>
-            <div className="text-[11px] text-[#909296] leading-tight font-mono truncate">
-              {payload.jobName ?? payload.business}
-            </div>
-          </div>
+    <Shell
+      visible={visible}
+      kicker="Business console"
+      title={payload.businessLabel}
+      subtitle={payload.jobName ?? payload.business}
+      status={
+        <>
+          <Badge tone={payload.capabilities.isManager ? 'white' : 'default'}>
+            {payload.capabilities.isManager ? 'Owner' : 'Staff'}
+          </Badge>
           {payload.shop && (
-            <Badge tone={payload.shopStatus === 'live' ? 'success' : payload.shopStatus === 'broken' ? 'danger' : 'default'}>
-              shop {payload.shopStatus}
+            <Badge
+              tone={
+                payload.shopStatus === 'live' ? 'success' : payload.shopStatus === 'broken' ? 'danger' : 'default'
+              }
+            >
+              Shop {payload.shopStatus}
             </Badge>
           )}
-          <IconButton icon="reset" title="Refresh" onClick={() => act({ type: 'refresh' })} />
-          <IconButton
-            icon="gear"
-            title="UI preferences"
-            onClick={() => {
-              onOpenSettings();
-              fetchNui('settingsOpen', {});
-            }}
-          />
-          <IconButton icon="close" title="Close" onClick={close} />
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 min-h-0 flex">
-          {/* Sidebar */}
-          <div className="w-[196px] shrink-0 bg-[#141517] border-r border-[#2c2e33] py-3 px-2 flex flex-col gap-0.5">
-            {tabs.map((t) => {
-              const active = t.key === tab;
-              return (
-                <div
-                  key={t.key}
-                  onClick={() => setTab(t.key)}
-                  className={`h-9 px-3 rounded-[8px] flex items-center gap-2.5 cursor-pointer transition-colors ${
-                    active ? 'bg-[#25262b] text-white' : 'text-[#909296] hover:text-[#c1c2c5] hover:bg-[#1e1f23]'
-                  }`}
-                >
-                  <Icon name={t.icon} className="w-4 h-4" />
-                  <span className="text-[13px] font-medium">{t.label}</span>
-                  {t.key === 'queue' && bizOrders.length > 0 && (
-                    <span className="ml-auto min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-white text-black text-[10px] font-bold tabular-nums">
-                      {bizOrders.length}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+        </>
+      }
+      actions={<TextButton label="Refresh" title="Reload from server" onClick={() => act({ type: 'refresh' })} />}
+      nav={nav}
+      activeNav={tab}
+      onNav={(k) => setTab(k as TabKey)}
+      navFooter={
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[13px] text-ink-faint">Today</span>
+            <span className="text-[14px] font-bold text-acc tabular-nums">
+              ${payload.stats.todayRevenue}
+            </span>
           </div>
-
-          {/* Content */}
-          <div key={tab} className="nexdev-tab-in flex-1 min-w-0 min-h-0 overflow-y-auto p-5">
-            {tab === 'overview' && <OverviewTab payload={payload} liveCount={bizOrders.length} />}
-            {tab === 'items' && <ItemsTab payload={payload} />}
-            {tab === 'prep' && <PrepTab payload={payload} />}
-            {tab === 'equipment' && <EquipmentTab payload={payload} />}
-            {tab === 'shop' && <ShopTab payload={payload} />}
-            {tab === 'art' && <ArtTab payload={payload} />}
-            {tab === 'queue' && <QueueTab orders={bizOrders} />}
+          <div className="flex items-baseline justify-between">
+            <span className="text-[13px] text-ink-faint">Live tickets</span>
+            <span className="text-[14px] font-bold text-ink tabular-nums">{bizOrders.length}</span>
           </div>
         </div>
+      }
+      onSettings={() => {
+        onOpenSettings();
+        fetchNui('settingsOpen', {});
+      }}
+      onClose={close}
+      footerHint={
+        <span className="flex items-center flex-wrap">
+          <KeyHint keys="Esc">Close console</KeyHint>
+          <span className="text-[13px] text-ink-faint">
+            Changes save to the database the moment you confirm them.
+          </span>
+        </span>
+      }
+    >
+      <div key={tab} className="nexdev-tab-in">
+        {tab === 'overview' && <OverviewTab payload={payload} liveCount={bizOrders.length} />}
+        {tab === 'items' && <ItemsTab payload={payload} />}
+        {tab === 'prep' && <PrepTab payload={payload} />}
+        {tab === 'equipment' && <EquipmentTab payload={payload} />}
+        {tab === 'shop' && <ShopTab payload={payload} />}
+        {tab === 'art' && <ArtTab payload={payload} />}
+        {tab === 'queue' && <QueueTab orders={bizOrders} />}
       </div>
-    </div>
+    </Shell>
   );
 }
 
@@ -153,9 +152,145 @@ export default function ManagerDashboard({
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3">
-      <div className="text-[11px] text-[#909296] font-medium">{label}</div>
-      <div className="text-[22px] font-semibold text-white tabular-nums leading-tight mt-0.5">{value}</div>
+    <div className="rounded-[10px] border border-nx-300 bg-nx-500 px-4 py-3.5">
+      <div className="text-[14px] text-ink-dim font-semibold leading-none">{label}</div>
+      <div className="text-[28px] font-bold text-white tabular-nums leading-none mt-2.5">{value}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Revenue by hour.
+//
+// Lua has always shipped `history.hourly` (one bucket per hour from midnight to
+// now) and the UI never drew it. Hourly takings are discrete buckets over time,
+// so the form is a column chart: one measure on one axis, order counts moved
+// into the tooltip rather than onto a second y-scale. Only the peak column is
+// direct-labeled — a number over every bar is noise.
+// ---------------------------------------------------------------------------
+function RevenueByHour({ buckets, peakHour }: { buckets: HourlyBucket[]; peakHour?: number }) {
+  const [hover, setHover] = useState<number | null>(null);
+
+  const max = Math.max(1, ...buckets.map((b) => b.revenue));
+  const total = buckets.reduce((n, b) => n + b.revenue, 0);
+  // Lua sends peakHour as an hour-of-day, not an array index. They coincide
+  // today (buckets run 0..now with no gaps) but resolve it properly anyway.
+  const byHour = buckets.findIndex((b) => b.hour === peakHour);
+  const peak =
+    byHour >= 0
+      ? byHour
+      : buckets.reduce((best, b, i) => (b.revenue > (buckets[best]?.revenue ?? -1) ? i : best), 0);
+
+  if (buckets.length === 0) {
+    return (
+      <div className="h-[196px] grid place-items-center text-[13.5px] text-ink-faint">
+        No trading recorded yet today.
+      </div>
+    );
+  }
+
+  const pct = (i: number) => ((i + 0.5) / buckets.length) * 100;
+
+  return (
+    <div className="flex gap-2.5">
+      {/* Value axis. Labels wear ink tokens, never the series color. */}
+      <div className="relative w-9 h-[176px] shrink-0">
+        {[1, 0.5, 0].map((f) => (
+          <span
+            key={f}
+            className="absolute right-0 -translate-y-1/2 text-[12.5px] text-ink-faint tabular-nums leading-none"
+            style={{ top: `${(1 - f) * 100}%` }}
+          >
+            ${Math.round(max * f)}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="relative h-[176px]">
+          {/* Recessive gridlines behind the marks. */}
+          {[1, 0.5, 0].map((f) => (
+            <div
+              key={f}
+              className="absolute inset-x-0 border-t border-nx-300/45"
+              style={{ top: `${(1 - f) * 100}%` }}
+            />
+          ))}
+
+          <div className="absolute inset-0 flex items-end gap-[2px]">
+            {buckets.map((b, i) => {
+              const h = (b.revenue / max) * 100;
+              const on = hover === i;
+              return (
+                <div
+                  key={b.hour}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  className="relative flex-1 h-full flex items-end cursor-default"
+                >
+                  {/* Full-height hit target, so a $2 hour is still hoverable. */}
+                  <div className={`absolute inset-0 rounded-[3px] ${on ? 'bg-acc/[0.08]' : ''}`} />
+                  <div
+                    className={`relative w-full rounded-t-[4px] transition-colors ${
+                      b.revenue === 0 ? 'bg-nx-400' : on ? 'bg-acc-soft' : 'bg-acc'
+                    }`}
+                    style={{ height: b.revenue === 0 ? '2px' : `max(3px, ${h}%)` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Peak column only — a number over every bar is noise. */}
+          {buckets[peak] && buckets[peak].revenue > 0 && hover === null && (
+            <div
+              className="absolute -translate-x-1/2 text-[12.5px] font-bold text-ink tabular-nums pointer-events-none whitespace-nowrap"
+              style={{
+                left: `${pct(peak)}%`,
+                bottom: `calc(${(buckets[peak].revenue / max) * 100}% + 5px)`,
+              }}
+            >
+              ${buckets[peak].revenue}
+            </div>
+          )}
+
+          {hover !== null && buckets[hover] && (
+            <div
+              className="absolute -translate-x-1/2 bottom-full mb-1 px-2.5 py-1.5 rounded-[8px] bg-nx-900 border border-nx-300 shadow-tile pointer-events-none z-10 whitespace-nowrap"
+              style={{ left: `${pct(hover)}%` }}
+            >
+              <div className="text-[13px] font-bold text-white tabular-nums">
+                {String(buckets[hover].hour).padStart(2, '0')}:00
+              </div>
+              <div className="text-[13px] text-ink-dim tabular-nums">
+                ${buckets[hover].revenue} · {buckets[hover].orders} order
+                {buckets[hover].orders === 1 ? '' : 's'}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Hour axis, thinned so labels never collide. */}
+        <div className="mt-1.5 flex gap-[2px]">
+          {buckets.map((b, i) => (
+            <div key={b.hour} className="flex-1 min-w-0 text-center text-[12px] text-ink-faint tabular-nums">
+              {i % 3 === 0 || i === buckets.length - 1 ? String(b.hour).padStart(2, '0') : ''}
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-2.5 flex items-center gap-5 text-[13px] text-ink-faint">
+          <span>
+            Peak{' '}
+            <span className="text-ink-dim font-semibold tabular-nums">
+              {String(buckets[peak]?.hour ?? 0).padStart(2, '0')}:00
+            </span>
+          </span>
+          <span>
+            Taken so far <span className="text-ink-dim font-semibold tabular-nums">${total}</span>
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -180,19 +315,30 @@ function OverviewTab({ payload, liveCount }: { payload: DashboardPayload; liveCo
         <Stat label="Open tickets" value={liveCount} />
       </div>
 
+      <div>
+        <SectionLabel>Revenue by hour — today</SectionLabel>
+        <div className="rounded-[10px] border border-nx-300 bg-nx-500 px-4 pt-4 pb-3">
+          <RevenueByHour buckets={payload.history.hourly} peakHour={payload.history.peakHour} />
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <SectionLabel>Top sellers</SectionLabel>
           <Card>
             {payload.history.topSellers.length === 0 && (
-              <div className="py-4 text-[12px] text-[#5c5f66]">No sales recorded this session.</div>
+              <div className="py-4 text-[13.5px] text-ink-faint">No sales recorded this session.</div>
             )}
             {payload.history.topSellers.map((t, i) => (
-              <div key={i} className="py-2.5 flex items-center gap-3">
-                <span className="w-5 text-[12px] text-[#5c5f66] tabular-nums">{i + 1}.</span>
-                <span className="flex-1 text-[13px] text-[#c1c2c5] truncate">{t.label}</span>
-                <span className="text-[12px] text-[#909296] tabular-nums">{t.count} sold</span>
-                <span className="text-[12.5px] text-white font-medium tabular-nums">${t.revenue}</span>
+              <div key={i} className="py-2.5 flex items-center gap-4">
+                <span className="w-5 shrink-0 text-[13.5px] text-ink-faint tabular-nums">{i + 1}.</span>
+                <span className="flex-1 min-w-0 text-[15px] font-semibold text-white truncate">{t.label}</span>
+                <span className="w-[76px] shrink-0 text-right text-[14px] text-ink-dim tabular-nums">
+                  {t.count} sold
+                </span>
+                <span className="w-[68px] shrink-0 text-right text-[15px] text-white font-bold tabular-nums">
+                  ${t.revenue}
+                </span>
               </div>
             ))}
           </Card>
@@ -201,17 +347,19 @@ function OverviewTab({ payload, liveCount }: { payload: DashboardPayload; liveCo
           <SectionLabel>Recent activity</SectionLabel>
           <Card className="max-h-[320px] overflow-y-auto">
             {payload.history.activity.length === 0 && (
-              <div className="py-4 text-[12px] text-[#5c5f66]">Nothing yet this session.</div>
+              <div className="py-4 text-[13.5px] text-ink-faint">Nothing yet this session.</div>
             )}
             {payload.history.activity.map((a, i) => (
-              <div key={i} className="py-2 flex items-center gap-3">
-                <span className="flex-1 text-[12.5px] text-[#c1c2c5]">
+              <div key={i} className="py-2.5 flex items-center gap-4">
+                <span className="flex-1 min-w-0 text-[15px] font-semibold text-white truncate">
                   {activityLabel[a.type] ?? a.type}
-                  {a.customer ? <span className="text-[#909296]"> — {a.customer}</span> : null}
-                  {a.itemLabel ? <span className="text-[#909296]"> — {a.itemLabel}</span> : null}
+                  {a.customer ? <span className="font-medium text-ink-dim"> — {a.customer}</span> : null}
+                  {a.itemLabel ? <span className="font-medium text-ink-dim"> — {a.itemLabel}</span> : null}
                 </span>
-                {a.total != null && <span className="text-[12px] text-[#909296] tabular-nums">${a.total}</span>}
-                <span className="text-[11px] text-[#5c5f66] tabular-nums">
+                <span className="w-[56px] shrink-0 text-right text-[14px] text-white font-semibold tabular-nums">
+                  {a.total != null ? `$${a.total}` : ''}
+                </span>
+                <span className="w-[76px] shrink-0 text-right text-[14px] text-ink-dim tabular-nums">
                   {Math.max(0, Math.round((a.ageMs ?? 0) / 1000))}s ago
                 </span>
               </div>
@@ -238,8 +386,7 @@ function ItemsTab({ payload }: { payload: DashboardPayload }) {
       <div className="w-[340px] shrink-0 flex flex-col min-h-0">
         <div className="flex items-center justify-between mb-2">
           <SectionLabel>Menu ({payload.items.length})</SectionLabel>
-          <PrimaryButton small onClick={() => { setCreating(true); setSelectedId(null); }}>
-            <Icon name="plus" className="w-3.5 h-3.5" /> New item
+          <PrimaryButton small onClick={() => { setCreating(true); setSelectedId(null); }}>New item
           </PrimaryButton>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
@@ -249,32 +396,30 @@ function ItemsTab({ payload }: { payload: DashboardPayload }) {
               onClick={() => { setSelectedId(item.id); setCreating(false); }}
               className={`rounded-[8px] border px-3 py-2.5 cursor-pointer transition-colors ${
                 selectedId === item.id
-                  ? 'border-white/50 bg-[#2c2e33]'
-                  : 'border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33]'
+                  ? 'border-acc/70 bg-nx-400'
+                  : 'border-nx-300 bg-nx-500 hover:bg-nx-400'
               }`}
             >
               <div className="flex items-center gap-3">
                 {item.url ? (
                   <img src={item.url} className="w-9 h-9 object-contain rounded-[6px]" draggable={false} />
                 ) : (
-                  <span className="grid place-items-center w-9 h-9 rounded-[6px] bg-[#141517] border border-[#373a40] text-[#5c5f66]">
-                    <Icon name="box" className="w-4 h-4" />
-                  </span>
+                  <span className="grid place-items-center w-9 h-9 rounded-[6px] bg-nx-800 border border-nx-300 text-ink-faint"></span>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-medium text-[#c1c2c5] truncate">{item.label}</div>
-                  <div className="text-[11px] text-[#909296]">
+                  <div className="text-[14.5px] font-semibold text-ink truncate">{item.label}</div>
+                  <div className="text-[13px] text-ink-dim">
                     ${item.price} · {item.type}
                   </div>
                 </div>
                 <Badge tone={item.inuse === 1 ? 'success' : 'default'}>
-                  {item.inuse === 1 ? 'live' : 'off'}
+                  {item.inuse === 1 ? 'Live' : 'Hidden'}
                 </Badge>
               </div>
             </div>
           ))}
           {payload.items.length === 0 && (
-            <div className="py-8 text-center text-[12px] text-[#5c5f66]">
+            <div className="py-8 text-center text-[13.5px] text-ink-faint">
               No menu items yet — create the first one.
             </div>
           )}
@@ -289,10 +434,8 @@ function ItemsTab({ payload }: { payload: DashboardPayload }) {
           <ItemEditor key={selected.id} payload={payload} item={selected} onDeleted={() => setSelectedId(null)} />
         ) : (
           <div className="h-full grid place-items-center text-center">
-            <div>
-              <Icon name="list" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-              <div className="text-[13px] text-[#909296]">Select a menu item to edit it,</div>
-              <div className="text-[13px] text-[#909296]">or create a new one.</div>
+            <div><div className="text-[14.5px] text-ink-dim">Select a menu item to edit it,</div>
+              <div className="text-[14.5px] text-ink-dim">or create a new one.</div>
             </div>
           </div>
         )}
@@ -337,8 +480,7 @@ function CreateItemForm({ payload, onDone }: { payload: DashboardPayload; onDone
             act({ type: 'createItem', payload: { name, desc, image, type } });
             onDone();
           }}
-        >
-          <Icon name="check" className="w-3.5 h-3.5" /> Create
+        >Create
         </PrimaryButton>
       </div>
     </div>
@@ -398,7 +540,7 @@ function ItemEditor({
         <div className="flex items-center justify-between mb-2">
           <SectionLabel>Details</SectionLabel>
           <div className="flex items-center gap-2">
-            <span className="text-[12px] text-[#909296]">Available</span>
+            <span className="text-[13.5px] text-ink-dim">Available</span>
             <Toggle
               checked={item.inuse === 1}
               onChange={() => act({ type: 'toggleAvailability', payload: { id: item.id } })}
@@ -421,8 +563,7 @@ function ItemEditor({
             <PrimaryButton
               small
               onClick={() => act({ type: 'editItem', payload: { id: item.id, name, desc, image } })}
-            >
-              <Icon name="check" className="w-3.5 h-3.5" /> Save details
+            >Save details
             </PrimaryButton>
           </div>
         )}
@@ -454,7 +595,7 @@ function ItemEditor({
           <Row label="Stations" hint="Where employees craft this item.">
             <div className="flex flex-wrap gap-1.5 justify-end max-w-[340px]">
               {stationOptions.length === 0 && (
-                <span className="text-[12px] text-[#5c5f66]">No stations placed yet.</span>
+                <span className="text-[13.5px] text-ink-faint">No stations placed yet.</span>
               )}
               {stationOptions.map((s) => {
                 const on = stationValues.includes(s.value);
@@ -467,8 +608,8 @@ function ItemEditor({
                         : [...stationValues, s.value];
                       act({ type: 'setStation', payload: { id: item.id, stations: next } });
                     }}
-                    className={`h-8 px-3 inline-flex items-center rounded-[8px] text-[12.5px] font-medium cursor-pointer transition-colors ${
-                      on ? 'bg-white text-black' : 'bg-[#25262b] border border-[#373a40] text-[#909296] hover:text-[#c1c2c5]'
+                    className={`h-8 px-3 inline-flex items-center rounded-[8px] text-[14px] font-semibold cursor-pointer transition-colors ${
+                      on ? 'bg-acc text-acc-ink' : 'bg-nx-500 border border-nx-300 text-ink-dim hover:text-ink'
                     }`}
                   >
                     {s.label}
@@ -486,8 +627,8 @@ function ItemEditor({
           Recipe — {slotCount} slot{slotCount === 1 ? '' : 's'}
         </SectionLabel>
         {slotCount === 0 ? (
-          <div className="text-[12px] text-[#909296]">
-            No recipe slots configured for the <b className="text-[#c1c2c5]">{item.type}</b> category — set
+          <div className="text-[13.5px] text-ink-dim">
+            No recipe slots configured for the <b className="text-ink">{item.type}</b> category — set
             MenuTypes via /setupbusiness.
           </div>
         ) : (
@@ -495,7 +636,7 @@ function ItemEditor({
             <div className="space-y-1.5">
               {slots.map((slot, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="grid place-items-center w-7 h-7 rounded-[6px] bg-[#25262b] border border-[#373a40] text-[#909296] text-[11px] font-semibold tabular-nums shrink-0">
+                  <span className="grid place-items-center w-7 h-7 rounded-[6px] bg-nx-500 border border-nx-300 text-ink-dim text-[13px] font-bold tabular-nums shrink-0">
                     {i + 1}
                   </span>
                   <ItemSelectField
@@ -510,8 +651,7 @@ function ItemEditor({
                     }}
                   />
                   {slot && (
-                    <IconButton
-                      icon="close"
+                    <ActionButton
                       title="Clear slot"
                       onClick={() => {
                         const next = slots.slice();
@@ -539,8 +679,7 @@ function ItemEditor({
                 small
                 disabled={!recipeDirty}
                 onClick={() => act({ type: 'setRecipe', payload: { id: item.id, recipe: slots } })}
-              >
-                <Icon name="check" className="w-3.5 h-3.5" /> Save recipe
+              >Save recipe
               </PrimaryButton>
             </div>
           </>
@@ -569,12 +708,11 @@ function ItemEditor({
       {/* Danger zone */}
       <div className="flex items-center justify-end gap-2 pt-1 pb-2">
         {!confirmDelete ? (
-          <OutlineButton danger small onClick={() => setConfirmDelete(true)}>
-            <Icon name="trash" className="w-3.5 h-3.5" /> Delete item
+          <OutlineButton danger small onClick={() => setConfirmDelete(true)}>Delete item
           </OutlineButton>
         ) : (
           <>
-            <span className="text-[12px] text-[#909296]">Delete “{item.label}” permanently?</span>
+            <span className="text-[13.5px] text-ink-dim">Delete “{item.label}” permanently?</span>
             <OutlineButton small muted onClick={() => setConfirmDelete(false)}>Keep it</OutlineButton>
             <OutlineButton
               danger
@@ -583,8 +721,7 @@ function ItemEditor({
                 act({ type: 'deleteItem', payload: { id: item.id } });
                 onDeleted();
               }}
-            >
-              <Icon name="trash" className="w-3.5 h-3.5" /> Yes, delete
+            >Yes, delete
             </OutlineButton>
           </>
         )}
@@ -614,7 +751,7 @@ function OverrideRow({
         value={raw}
         onChange={(e) => setRaw(e.target.value.replace(/[^0-9]/g, ''))}
         placeholder="auto"
-        className="h-9 w-[90px] px-3 bg-[#25262b] border border-[#373a40] rounded-[8px] text-[#c1c2c5] text-[14px] focus:border-white/40 transition-colors"
+        className="h-9 w-[90px] px-3 bg-nx-500 border border-nx-300 rounded-[8px] text-ink text-[15.5px] focus:border-acc/60 transition-colors"
       />
       {dirty && (
         <PrimaryButton small onClick={() => onSave(parsed)}>
@@ -641,10 +778,8 @@ function PrepTab({ payload }: { payload: DashboardPayload }) {
   if (payload.prepStations.length === 0) {
     return (
       <div className="h-full grid place-items-center text-center">
-        <div>
-          <Icon name="flask" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-          <div className="text-[13px] text-[#909296]">No prep stations placed yet.</div>
-          <div className="text-[12px] text-[#5c5f66]">Add one via /setupbusiness → Place.</div>
+        <div><div className="text-[14.5px] text-ink-dim">No prep stations placed yet.</div>
+          <div className="text-[13.5px] text-ink-faint">Add one via /setupbusiness → Place.</div>
         </div>
       </div>
     );
@@ -652,9 +787,7 @@ function PrepTab({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div className="space-y-4">
-      <div className="text-[12px] text-[#909296] flex items-center gap-1.5">
-        <Icon name="pin" className="w-3.5 h-3.5" />
-        Hover a station to draw a line to it in the world.
+      <div className="text-[13.5px] text-ink-dim flex items-center gap-1.5">Hover a station to draw a line to it in the world.
       </div>
       {payload.prepStations.map((station) => (
         <PrepStationCard
@@ -683,16 +816,13 @@ function PrepStationCard({
 
   return (
     <div
-      className="rounded-[8px] border border-[#373a40] bg-[#25262b] overflow-hidden hover:border-white/25 transition-colors"
+      className="rounded-[8px] border border-nx-300 bg-nx-500 overflow-hidden hover:border-acc/35 transition-colors"
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
     >
-      <div className="px-4 py-3 bg-[#141517]/60 border-b border-[#2c2e33] flex items-center gap-3">
-        <Icon name="flask" className="w-4 h-4 text-white" />
-        <span className="flex-1 text-[14px] font-semibold text-white truncate">{station.label}</span>
+      <div className="px-4 py-3 bg-nx-800/60 border-b border-nx-400 flex items-center gap-3"><span className="flex-1 text-[15.5px] font-bold text-white truncate">{station.label}</span>
         <Badge>{station.items.length} recipe{station.items.length === 1 ? '' : 's'}</Badge>
-        <PrimaryButton small onClick={() => setAdding((v) => !v)}>
-          <Icon name="plus" className="w-3.5 h-3.5" /> Add
+        <PrimaryButton small onClick={() => setAdding((v) => !v)}>Add
         </PrimaryButton>
       </div>
 
@@ -706,7 +836,7 @@ function PrepStationCard({
           />
         )}
         {station.items.length === 0 && !adding && (
-          <div className="px-1 py-2 text-[12px] text-[#5c5f66]">No recipes yet.</div>
+          <div className="px-1 py-2 text-[13.5px] text-ink-faint">No recipes yet.</div>
         )}
         {station.items.map((r, i) => {
           const idx = i + 1;
@@ -724,26 +854,25 @@ function PrepStationCard({
             );
           }
           return (
-            <div key={i} className="rounded-[8px] border border-[#373a40] bg-[#1a1b1e] px-3 py-2 flex items-center gap-3">
+            <div key={i} className="rounded-[8px] border border-nx-300 bg-nx-700 px-3 py-2 flex items-center gap-3">
               <ItemImage name={r.name} size={30} />
               <div className="flex-1 min-w-0">
-                <div className="text-[13px] font-medium text-[#c1c2c5]">
-                  {r.name} <span className="text-[#909296] font-normal">× {r.count}</span>
+                <div className="text-[14.5px] font-semibold text-ink">
+                  {r.name} <span className="text-ink-dim font-medium">× {r.count}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   {Object.entries(r.ingredients ?? {}).map(([n, q]) => (
-                    <span key={n} className="inline-flex items-center gap-1 pl-0.5 pr-1.5 rounded-[5px] bg-[#25262b] border border-[#373a40] text-[10.5px] text-[#909296]">
+                    <span key={n} className="inline-flex items-center gap-1 pl-0.5 pr-1.5 rounded-[5px] bg-nx-500 border border-nx-300 text-[12.5px] text-ink-dim">
                       <ItemImage name={n} size={14} /> {n} × {q}
                     </span>
                   ))}
                 </div>
               </div>
-              <span className="text-[11px] text-[#5c5f66] tabular-nums inline-flex items-center gap-1">
-                <Icon name="clock" className="w-3 h-3" /> {r.duration}ms
+              <span className="text-[13px] text-ink-faint tabular-nums inline-flex items-center gap-1">{r.duration}ms
               </span>
-              <IconButton icon="pencil" title="Edit" onClick={() => setEditing(idx)} />
+              <ActionButton icon="pencil" title="Edit" onClick={() => setEditing(idx)} />
               {confirmDel !== idx ? (
-                <IconButton icon="trash" title="Delete" danger onClick={() => setConfirmDel(idx)} />
+                <ActionButton icon="trash" title="Delete" danger onClick={() => setConfirmDel(idx)} />
               ) : (
                 <div className="flex items-center gap-1">
                   <OutlineButton small muted onClick={() => setConfirmDel(null)}>Cancel</OutlineButton>
@@ -789,22 +918,22 @@ function PrepRecipeForm({
   const valid = name.trim() && Object.keys(ings).length > 0;
 
   return (
-    <div className="rounded-[8px] border border-white/25 bg-[#1a1b1e] p-3 space-y-2.5">
+    <div className="rounded-[8px] border border-acc/35 bg-nx-700 p-3 space-y-2.5">
       <div className="grid grid-cols-12 gap-2.5">
         <label className="col-span-6 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Output item</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Output item</div>
           <ItemSelectField items={payload.ingredients} value={name} title="Pick the output item" onChange={setName} />
         </label>
         <label className="col-span-3 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Count</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Count</div>
           <NumberField value={count} onChange={setCount} min={1} max={100} className="w-full" />
         </label>
         <label className="col-span-3 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Duration (ms)</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Duration (ms)</div>
           <NumberField value={duration} onChange={setDuration} min={100} max={60000} className="w-full" />
         </label>
         <label className="col-span-12 block">
-          <div className="text-[11px] font-medium text-[#909296] mb-1">Ingredients</div>
+          <div className="text-[13px] font-semibold text-ink-dim mb-1">Ingredients</div>
           <ItemMultiField items={payload.ingredients} value={ings} allowDecimal title="Pick ingredients" onChange={setIngs} />
         </label>
       </div>
@@ -822,8 +951,7 @@ function PrepRecipeForm({
             });
             onDone();
           }}
-        >
-          <Icon name="check" className="w-3.5 h-3.5" /> {mode === 'add' ? 'Add recipe' : 'Save'}
+        >{mode === 'add' ? 'Add recipe' : 'Save'}
         </PrimaryButton>
       </div>
     </div>
@@ -881,9 +1009,7 @@ function EquipmentTab({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div className="space-y-4">
-      <div className="text-[12px] text-[#909296] flex items-center gap-1.5">
-        <Icon name="pin" className="w-3.5 h-3.5" />
-        Hover a row to draw a line to it. “Move here” re-anchors it to where you're standing — no re-adding.
+      <div className="text-[13.5px] text-ink-dim flex items-center gap-1.5">Hover a row to draw a line to it. “Move here” re-anchors it to where you're standing — no re-adding.
       </div>
       {Array.from(groups.entries()).map(([type, list]) => (
         <div key={type}>
@@ -894,18 +1020,18 @@ function EquipmentTab({ payload }: { payload: DashboardPayload }) {
             {list.map((p) => (
               <div
                 key={p.id}
-                className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2 flex items-center gap-2.5"
+                className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2 flex items-center gap-2.5"
                 onMouseEnter={() => setHovered(p.id)}
                 onMouseLeave={() => setHovered((h) => (h === p.id ? null : h))}
               >
-                <span className="grid place-items-center min-w-[42px] h-6 px-1.5 rounded-[6px] bg-[#141517] border border-[#373a40] text-[10px] font-semibold text-[#909296] tabular-nums shrink-0">
+                <span className="grid place-items-center min-w-[42px] h-6 px-1.5 rounded-[6px] bg-nx-800 border border-nx-300 text-[12px] font-bold text-ink-dim tabular-nums shrink-0">
                   #{p.id}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-medium text-[#c1c2c5] truncate">
+                  <div className="text-[14.5px] font-semibold text-ink truncate">
                     {p.data?.label ?? TYPE_LABEL[p.point_type] ?? p.point_type}
                   </div>
-                  <div className="text-[11px] text-[#909296] truncate">{pointSummary(p)}</div>
+                  <div className="text-[13px] text-ink-dim truncate">{pointSummary(p)}</div>
                 </div>
                 {MOVABLE.has(p.point_type) && (
                   <OutlineButton
@@ -913,8 +1039,7 @@ function EquipmentTab({ payload }: { payload: DashboardPayload }) {
                     onClick={() =>
                       act({ type: 'movePoint', payload: { type: p.point_type, id: p.id, data: p.data, moveHere: true } })
                     }
-                  >
-                    <Icon name="pin" className="w-3.5 h-3.5" /> Move here
+                  >Move here
                   </OutlineButton>
                 )}
                 {MOVABLE.has(p.point_type) && payload.gizmoAvailable && (
@@ -923,12 +1048,11 @@ function EquipmentTab({ payload }: { payload: DashboardPayload }) {
                     onClick={() =>
                       act({ type: 'movePoint', payload: { type: p.point_type, id: p.id, data: p.data, useGizmo: true } })
                     }
-                  >
-                    <Icon name="target" className="w-3.5 h-3.5" /> Gizmo
+                  >Gizmo
                   </OutlineButton>
                 )}
                 {confirmDel !== p.id ? (
-                  <IconButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(p.id)} />
+                  <ActionButton icon="trash" danger title="Delete" onClick={() => setConfirmDel(p.id)} />
                 ) : (
                   <div className="flex items-center gap-1">
                     <OutlineButton small muted onClick={() => setConfirmDel(null)}>Cancel</OutlineButton>
@@ -1027,7 +1151,7 @@ function ShopTab({ payload }: { payload: DashboardPayload }) {
             />
           </Row>
           <Row label="Serving customers" hint="Open or close the shop right now.">
-            <Badge tone={shop.open ? 'success' : 'default'}>{shop.open ? 'open' : 'closed'}</Badge>
+            <Badge tone={shop.open ? 'success' : 'default'}>{shop.open ? 'Open' : 'Closed'}</Badge>
             <Toggle
               checked={shop.open}
               onChange={(v) => act({ type: 'shopOpenToggle', payload: { open: v } })}
@@ -1041,17 +1165,17 @@ function ShopTab({ payload }: { payload: DashboardPayload }) {
         <div>
           <SectionLabel>Stock the shelves</SectionLabel>
           <div className="space-y-1.5">
-            {stockable === null && <div className="text-[12px] text-[#5c5f66]">Loading…</div>}
+            {stockable === null && <div className="text-[13.5px] text-ink-faint">Loading…</div>}
             {stockable?.length === 0 && (
-              <div className="text-[12px] text-[#5c5f66]">
+              <div className="text-[13.5px] text-ink-faint">
                 Nothing stockable — craft menu items first; finished products in your inventory appear here.
               </div>
             )}
             {stockable?.map((row) => (
-              <div key={row.bId} className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2 flex items-center gap-2.5">
+              <div key={row.bId} className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2 flex items-center gap-2.5">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-[#c1c2c5] truncate">{row.label ?? row.name ?? `#${row.bId}`}</div>
-                  {row.count != null && <div className="text-[11px] text-[#909296]">{row.count} in your inventory</div>}
+                  <div className="text-[14.5px] text-ink truncate">{row.label ?? row.name ?? `#${row.bId}`}</div>
+                  {row.count != null && <div className="text-[13px] text-ink-dim">{row.count} in your inventory</div>}
                 </div>
                 <Stepper
                   value={amounts[row.bId] ?? 1}
@@ -1091,13 +1215,13 @@ function ShopTab({ payload }: { payload: DashboardPayload }) {
             )}
           </div>
           <div className="space-y-1.5">
-            {shelves === null && <div className="text-[12px] text-[#5c5f66]">Loading…</div>}
-            {shelves?.length === 0 && <div className="text-[12px] text-[#5c5f66]">Shelves are empty.</div>}
+            {shelves === null && <div className="text-[13.5px] text-ink-faint">Loading…</div>}
+            {shelves?.length === 0 && <div className="text-[13.5px] text-ink-faint">Shelves are empty.</div>}
             {shelves?.map((row) => (
-              <div key={row.bId} className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2 flex items-center gap-2.5">
+              <div key={row.bId} className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2 flex items-center gap-2.5">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] text-[#c1c2c5] truncate">{row.label ?? `#${row.bId}`}</div>
-                  <div className="text-[11px] text-[#909296]">
+                  <div className="text-[14.5px] text-ink truncate">{row.label ?? `#${row.bId}`}</div>
+                  <div className="text-[13px] text-ink-dim">
                     {row.count ?? 0} stocked{row.price != null ? ` · $${row.price}` : ''}
                   </div>
                 </div>
@@ -1138,15 +1262,13 @@ function PaintingRow({ id, label, url: initial }: { id: number; label: string; u
   const [url, setUrl] = useState(initial);
   useEffect(() => setUrl(initial), [initial]);
   return (
-    <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-3 py-2.5 flex items-center gap-3">
+    <div className="rounded-[8px] border border-nx-300 bg-nx-500 px-3 py-2.5 flex items-center gap-3">
       {initial ? (
-        <img src={initial} className="w-12 h-9 object-cover rounded-[5px] border border-[#373a40]" draggable={false} />
+        <img src={initial} className="w-12 h-9 object-cover rounded-[5px] border border-nx-300" draggable={false} />
       ) : (
-        <span className="grid place-items-center w-12 h-9 rounded-[5px] bg-[#141517] border border-[#373a40] text-[#5c5f66]">
-          <Icon name="image" className="w-4 h-4" />
-        </span>
+        <span className="grid place-items-center w-12 h-9 rounded-[5px] bg-nx-800 border border-nx-300 text-ink-faint"></span>
       )}
-      <span className="text-[13px] text-[#c1c2c5] w-[120px] truncate shrink-0">{label}</span>
+      <span className="text-[14.5px] text-ink w-[120px] truncate shrink-0">{label}</span>
       <TextField value={url} onChange={setUrl} placeholder="https://…png" className="flex-1" />
       <PrimaryButton small disabled={url === initial} onClick={() => act({ type: 'setPaintingUrl', payload: { id, url } })}>
         Set
@@ -1166,9 +1288,7 @@ function QueueTab({ orders }: { orders: DispatchOrder[] }) {
   if (orders.length === 0) {
     return (
       <div className="h-full grid place-items-center text-center">
-        <div>
-          <Icon name="clipboard" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-          <div className="text-[13px] text-[#909296]">No open orders right now.</div>
+        <div><div className="text-[14.5px] text-ink-dim">No open orders right now.</div>
         </div>
       </div>
     );
@@ -1176,14 +1296,14 @@ function QueueTab({ orders }: { orders: DispatchOrder[] }) {
   return (
     <div className="space-y-2">
       {orders.map((o) => (
-        <div key={o.id} className="rounded-[8px] border border-[#373a40] bg-[#25262b] px-4 py-3">
+        <div key={o.id} className="rounded-[8px] border border-nx-300 bg-nx-500 px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="text-[13px] font-semibold text-white tabular-nums">#{o.id}</span>
-            <span className="text-[13px] text-[#c1c2c5] truncate">{o.customerName ?? 'Customer'}</span>
-            <Badge tone={o.status === 'ready' ? 'success' : 'warning'}>{o.status}</Badge>
-            <span className="ml-auto text-[13.5px] font-semibold text-white tabular-nums">${o.total}</span>
+            <span className="text-[14.5px] font-bold text-white tabular-nums">#{o.id}</span>
+            <span className="text-[14.5px] text-ink truncate">{o.customerName ?? 'Customer'}</span>
+            <Badge tone={o.status === 'ready' ? 'success' : 'warning'}>{sentence(o.status)}</Badge>
+            <span className="ml-auto text-[15px] font-bold text-white tabular-nums">${o.total}</span>
           </div>
-          <div className="mt-1.5 text-[12px] text-[#909296]">
+          <div className="mt-1.5 text-[13.5px] text-ink-dim">
             {(o.items ?? []).map((it) => `${it.amount}× ${it.label ?? it.name ?? '?'}`).join(' · ')}
           </div>
         </div>

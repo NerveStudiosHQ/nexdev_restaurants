@@ -3,9 +3,9 @@
 // Lua → NUI: `{ action: '...', data: { ... } }` via SendNUIMessage.
 // NUI → Lua: fetch('https://nexdev_restaurants/<name>', { body }).
 
+/** What client/ui.lua pushes on setTheme. Config.Accent is the whole theme. */
 export interface ThemeConfig {
-  font: string;
-  colors: Record<string, string>;
+  accent: string;
   dispatch: DispatchConfig;
 }
 
@@ -22,11 +22,17 @@ export interface DispatchConfig {
 export interface ContextOption {
   title: string;
   description?: string;
-  icon?: string;        // either fa-* / fa6 / image URL
+  icon?: string;        // FontAwesome class — mapped by faIcon() in shell.tsx
   image?: string;       // optional preview image
   arrow?: boolean;
   disabled?: boolean;
   metadata?: Array<string | { label: string; value: string }>;
+  /**
+   * False when the Lua option carried no onSelect, i.e. it is a read-only
+   * summary row rather than something to click. Set by the shim in
+   * client/ui.lua. Undefined (from older payloads) is treated as actionable.
+   */
+  hasAction?: boolean;
 }
 
 export interface ContextPayload {

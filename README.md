@@ -20,7 +20,7 @@ Ships with a custom React + Tailwind UI bundled and ready — no build steps, no
 - **Auto SQL migrations** — runs `sql.sql` on first boot and applies any new tables / columns on upgrade. No manual schema steps.
 - **Society banking** — sales deposit directly into the business's society account. ESX (`addon_account_data`), QBCore (`qb-banking` / `qb-management`), QBox (`qbx_management`), or any external banking resource — all selectable via config.
 - **Responsive UI** — `1080p / 1440p / 4K` auto-scale (crisp at every resolution).
-- **Themeable** — UI Preferences panel (default `F7`) lets each player pick a theme preset, custom accent, font scale, dispatch widget position, and animation settings. Saved per-client.
+- **One-knob theming** — the interface is flat black with white text; the only styling option is `Config.Accent` in `config.lua`. Set one colour and every button, active tab, focus ring and chart bar re-tints on restart, with the hover shade and the label colour on filled buttons derived automatically so a light or dark accent both stay readable. The UI font ships with the resource, so it renders the same for everyone regardless of their connection. The Preferences panel (default `F7`) is per-player: console scale, animations and order-sound, saved locally.
 - **Order ticket widget** — live in-restaurant dispatch panel for staff (toggle `U` / `I`, cycle `←` / `→`). Color-ramps by age so stale tickets stand out.
 - **Standalone crafting** — stations and prep areas open a built-in craft
   panel (live have/need counts, quantity, progress) instead of ox_inventory
@@ -112,7 +112,7 @@ That's it. No build steps, no npm, no compiling.
 
 The resource is protected via the Cfx escrow system. The following Lua files are left open via `escrow_ignore` so you can tweak them to fit your server:
 
-- `config.lua` — main config (society banking, UI colors, keybinds, dispatch widget).
+- `config.lua` — main config (society banking, accent colour, keybinds, dispatch widget).
 - `locales/*` — translation strings (these are JSON, edit freely).
 - `shared/items.lua` — the allowed-item seed list. Every entry names an
   `ox_inventory` item bosses may use in recipes. Seeded into the
@@ -158,9 +158,9 @@ Edit `config.lua` — that's the only file most servers will touch.
 
 - `Config.Society` — `'esx'` (default), `'qb'` (QBCore — uses qb-banking/qb-management), `'qbox'` (QBox — uses qbx_management), or `'external'` (uses whatever resource is named in `Config.BankingExport`).
 - `Config.BankingExport` — only consulted when `Config.Society = 'external'`. The resource name whose `:addAccountMoney` / `:handleTransaction` exports should receive society deposits.
-- `Config.UI.colors` — server-wide default palette pushed to the UI at boot. Players can still override locally via UI Preferences (`F7`).
-- `Config.UI.settingsKey` — default keybind for opening UI preferences.
-- `Config.UI.dispatch.*` — order tickets widget keybinds + width.
+- `Config.Accent` — the single UI styling option. Hex (`#ffb03a`, `#fb3`) or an `rgb()` string; everything else is flat black with white text. The hover shade and the label colour used on top of filled accent buttons are derived from it, so you never have to keep a palette in sync. Takes effect on restart, no rebuild of `web/`.
+- `Config.SettingsKey` — default keybind for the Preferences panel, where each player sets their own console scale, animations and order-sound (stored locally).
+- `Config.Dispatch.*` — order tickets widget keybinds + width.
 - `Config.DisableOfflineShops` — kill switch for the offline ped system across the whole server.
 
 Restart the resource after editing `config.lua` for changes to take effect.

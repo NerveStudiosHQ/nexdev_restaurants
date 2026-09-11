@@ -1,23 +1,38 @@
-// UI preferences (F7). The look is the fixed NEXDEV house style, so the only
-// knobs are behavioral. Persisted per client in localStorage.
+// Interface preferences (F7).
+//
+// The accent colour is the server owner's call (Config.Accent in config.lua),
+// so what lives here is per-player comfort: how big the console draws on their
+// monitor, and whether it animates / makes noise. Persisted in localStorage so
+// it survives a relog.
 
 import { useEffect, useState } from 'react';
 import { fetchNui } from '../bridge';
-import { Card, Icon, Row, Toggle } from '../controls';
+import { Card, OutlineButton, Row, Slider, Toggle } from '../controls';
+import { Sheet } from '../shell';
 
 export interface UiPrefs {
   dispatchSound: boolean;
   animations: boolean;
+  /** Console scale multiplier. 1 = the design size (1480×900 capped to view). */
+  scale: number;
 }
 
-const KEY = 'nexdev_restaurants:prefs:v2';
+const DEFAULTS: UiPrefs = { dispatchSound: true, animations: true, scale: 1 };
+
+const KEY = 'nexdev_restaurants:prefs:v3';
 
 export function loadPrefs(): UiPrefs {
   try {
-    return { dispatchSound: true, animations: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
-    return { dispatchSound: true, animations: true };
+    return { ...DEFAULTS };
   }
+}
+
+/** The scale knob is a CSS variable the shell's transform reads. */
+export function applyPrefs(p: UiPrefs) {
+  document.documentElement.style.setProperty('--nx-scale', String(p.scale ?? 1));
+  document.documentElement.classList.toggle('nx-no-anim', !p.animations);
 }
 
 function savePrefs(p: UiPrefs) {
@@ -26,6 +41,7 @@ function savePrefs(p: UiPrefs) {
   } catch {
     /* storage unavailable — session-only */
   }
+  applyPrefs(p);
   window.dispatchEvent(new CustomEvent('nexdev-prefs-changed', { detail: p }));
 }
 
@@ -48,42 +64,55 @@ export default function SettingsPanel({
   }
 
   return (
-    <div
-      className="absolute inset-0 grid place-items-center pointer-events-none z-40"
-      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
+    <Sheet
+      visible={visible}
+      kicker="This client only"
+      title="Interface preferences"
+      width={560}
+      onClose={close}
+      z="z-40"
+      footer={
+        <>
+          <span className="text-[13px] text-ink-faint">Saved on this machine.</span>
+          <div className="ml-auto flex items-center gap-2">
+            <OutlineButton muted small onClick={() => setPrefs({ ...DEFAULTS })}>
+              Reset
+            </OutlineButton>
+            <OutlineButton small onClick={close}>
+              Done
+            </OutlineButton>
+          </div>
+        </>
+      }
     >
-      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[460px] max-w-[92vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
-        <div className="h-[50px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center">
-          <Icon name="sliders" className="w-4 h-4 text-[#909296] mr-2.5" />
-          <span className="flex-1 text-[14px] font-semibold text-white">Interface preferences</span>
-          <div
-            onClick={close}
-            className="grid place-items-center w-8 h-8 rounded-[8px] text-[#909296] hover:text-white hover:bg-[#2c2e33] cursor-pointer"
-          >
-            <Icon name="close" />
-          </div>
-        </div>
+      <Card>
+        <Row label="Console size" hint="Scale every panel up or down to suit your resolution.">
+          <Slider
+            value={prefs.scale}
+            min={0.7}
+            max={1.15}
+            step={0.05}
+            width="w-[180px]"
+            format={(v) => `${Math.round(v * 100)}%`}
+            onChange={(v) => setPrefs((p) => ({ ...p, scale: v }))}
+          />
+        </Row>
+        <Row label="New-order sound" hint="Play a short cue when an order ticket arrives.">
+          <Toggle
+            checked={prefs.dispatchSound}
+            onChange={(v) => setPrefs((p) => ({ ...p, dispatchSound: v }))}
+          />
+        </Row>
+        <Row label="Animations" hint="Panel and ticket entrance animations.">
+          <Toggle checked={prefs.animations} onChange={(v) => setPrefs((p) => ({ ...p, animations: v }))} />
+        </Row>
+      </Card>
 
-        <div className="p-4 space-y-3">
-          <Card>
-            <Row label="New-order sound" hint="Play a short cue when an order ticket arrives.">
-              <Toggle
-                checked={prefs.dispatchSound}
-                onChange={(v) => setPrefs((p) => ({ ...p, dispatchSound: v }))}
-              />
-            </Row>
-            <Row label="Animations" hint="Panel and ticket entrance animations.">
-              <Toggle
-                checked={prefs.animations}
-                onChange={(v) => setPrefs((p) => ({ ...p, animations: v }))}
-              />
-            </Row>
-          </Card>
-          <div className="text-[11.5px] text-[#5c5f66] px-1">
-            Panel styling follows the NEXDEV house theme and isn't configurable here.
-          </div>
-        </div>
+      <div className="text-[13px] text-ink-faint px-1 mt-3 leading-relaxed">
+        The accent colour is set server-side in{' '}
+        <span className="text-ink-dim font-mono">config.lua</span> under{' '}
+        <span className="text-ink-dim font-mono">Config.Accent</span>.
       </div>
-    </div>
+    </Sheet>
   );
 }

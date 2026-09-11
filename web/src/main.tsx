@@ -1,13 +1,18 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { fetchNui } from './bridge';
+import { applyPrefs, loadPrefs } from './components/SettingsPanel';
 import './styles.css';
+
+// Per-player preferences (console scale, animations) before the first paint,
+// so a player who scaled the UI down doesn't see it flash at full size first.
+applyPrefs(loadPrefs());
 
 const root = createRoot(document.getElementById('root')!);
 root.render(<App />);
 
-// Handshake — Lua responds to 'init' by re-pushing Config.UI so a slow page
-// load still receives the font/dispatch config.
+// Handshake — Lua responds to 'init' by re-pushing the accent, so a slow page
+// load still ends up tinted.
 fetchNui('init', {}).catch(() => {});
 
 // Browser preview harness (`bun run dev`). Outside FiveM nothing ever pushes

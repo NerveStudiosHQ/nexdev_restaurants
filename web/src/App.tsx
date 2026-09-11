@@ -1,6 +1,7 @@
 // Root message router. Lua → NUI messages land here and toggle the panels;
 // each panel talks back through its own NUI callbacks. Everything is drawn
-// in the nexdev_drugcreator design language (see controls.tsx).
+// on the shared console shell (see shell.tsx). The only themed value is the
+// accent colour, which Config.Accent drives (see applyAccent below).
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchNui, useNuiMessage } from './bridge';
@@ -22,6 +23,74 @@ import type {
 
 const FADE_MS = 160;
 
+// ---------------------------------------------------------------------------
+// Config.Accent -> CSS custom properties.
+//
+// The accent is the only thing a server owner styles. Everything else is flat
+// black with white text, fixed in styles.css. Tailwind resolves the accent as
+// `rgb(var(--nx-acc) / <alpha-value>)` (see tailwind.config.js), so the vars
+// hold a space-separated RGB triplet rather than a hex string — that is what
+// keeps opacity modifiers like `bg-acc/20` working.
+//
+// Two shades come off the one value:
+//   --nx-acc-soft  hover / secondary fill, mixed toward white
+//   --nx-acc-ink   the label ON a filled accent button, black or white
+//                  whichever stays readable, so a pale accent doesn't end up
+//                  with white-on-white buttons.
+// ---------------------------------------------------------------------------
+
+/** '#ffb03a' | '#fb3' | 'rgb(255,176,58)' -> [255,176,58], or null. */
+function toRgb(raw: unknown): [number, number, number] | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+  if (hex) {
+    let h = hex[1];
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+    ];
+  }
+
+  const nums = s.match(/-?\d+(\.\d+)?/g);
+  if (s.toLowerCase().startsWith('rgb') && nums && nums.length >= 3) {
+    return nums.slice(0, 3).map((n) =>
+      Math.max(0, Math.min(255, Math.round(parseFloat(n)))),
+    ) as [number, number, number];
+  }
+  return null;
+}
+
+/** WCAG relative luminance, used to pick a readable label on the accent. */
+function luminance([r, g, b]: [number, number, number]): number {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function applyAccent(accent: unknown) {
+  const rgb = toRgb(accent);
+  if (!rgb) return; // Unparseable — keep the built-in default from styles.css.
+
+  const root = document.documentElement;
+  const set = (name: string, [r, g, b]: [number, number, number]) =>
+    root.style.setProperty(name, `${r} ${g} ${b}`);
+
+  set('--nx-acc', rgb);
+  set(
+    '--nx-acc-soft',
+    rgb.map((c) => Math.round(c + (255 - c) * 0.28)) as [number, number, number],
+  );
+  // 0.45 sits between amber (readable with black on it) and a mid blue
+  // (which needs white).
+  set('--nx-acc-ink', luminance(rgb) > 0.45 ? [0, 0, 0] : [255, 255, 255]);
+}
+
 export default function App() {
   const [context, setContext] = useState<ContextPayload | null>(null);
   const [input, setInput] = useState<InputPayload | null>(null);
@@ -36,12 +105,10 @@ export default function App() {
   const [orders, setOrders] = useState<DispatchOrder[]>([]);
   const [dispatchVisible, setDispatchVisible] = useState(false);
 
-  // ---- Theme push: the look is fixed, but Lua still sends setTheme — accept
-  // the font so server owners can swap Inter out via Config.UI.font.
+  // ---- Accent push. Config.Accent in config.lua is the whole theme surface;
+  // writing it here re-tints every panel at once with no rebuild.
   useNuiMessage('setTheme', useCallback((data: any) => {
-    if (data?.font && data.font !== 'Inter') {
-      document.body.style.fontFamily = `'${data.font}', 'Inter', system-ui, sans-serif`;
-    }
+    applyAccent(data?.accent);
   }, []));
 
   // ---- ox_lib bridge surfaces ----
@@ -135,11 +202,11 @@ export default function App() {
   const settingsCached = useDelayedUnmount(settingsOpen ? true : null, FADE_MS);
 
   return (
-    <div className="absolute inset-0 pointer-events-none select-none text-[#c1c2c5]">
+    <div className="absolute inset-0 pointer-events-none select-none text-ink">
       <Dispatch orders={orders} visible={dispatchVisible} />
 
       {shopCached && (
-        <CustomerShop payload={shopCached} visible={!!customerShop} onClose={() => setCustomerShop(null)} />
+        <CustomerShop payload={shopCached} visible={!!customerShop && !settingsOpen} onClose={() => setCustomerShop(null)} />
       )}
 
       {dashCached && (
@@ -166,19 +233,19 @@ export default function App() {
       )}
 
       {craftCached && (
-        <CraftPanel payload={craftCached} visible={!!craftPanel} onClose={() => setCraftPanel(null)} />
+        <CraftPanel payload={craftCached} visible={!!craftPanel && !settingsOpen} onClose={() => setCraftPanel(null)} />
       )}
 
       {ctxCached && (
         <ContextMenu
           payload={ctxCached}
-          visible={!!context}
+          visible={!!context && !settingsOpen}
           onClose={() => setContext(null)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
-      {inputCached && <InputDialog payload={inputCached} visible={!!input} onClose={() => setInput(null)} />}
+      {inputCached && <InputDialog payload={inputCached} visible={!!input && !settingsOpen} onClose={() => setInput(null)} />}
       {alertCached && <AlertDialog payload={alertCached} visible={!!alert} onClose={() => setAlert(null)} />}
 
       {settingsCached && <SettingsPanel visible={settingsOpen} onClose={() => setSettingsOpen(false)} />}

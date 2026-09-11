@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchNui, RESOURCE_NAME } from '../bridge';
-import { Icon, OutlineButton, PrimaryButton } from '../controls';
+import { OutlineButton, PrimaryButton } from '../controls';
 import type { IngredientOption } from '../types';
 
 // ---------------------------------------------------------------------------
@@ -42,11 +42,9 @@ export function ItemImage({
   if (stage >= candidates.length) {
     return (
       <span
-        className={`grid place-items-center rounded-[6px] bg-[#25262b] border border-[#373a40] text-[#5c5f66] shrink-0 ${className}`}
+        className={`grid place-items-center rounded-[6px] bg-nx-500 border border-nx-300 text-ink-faint shrink-0 ${className}`}
         style={{ width: size, height: size }}
-      >
-        <Icon name="box" className="w-1/2 h-1/2" />
-      </span>
+      ></span>
     );
   }
   return (
@@ -201,35 +199,36 @@ export default function ItemPicker(props: ItemPickerProps) {
 
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center pointer-events-auto">
-      <div className="nexdev-panel-in w-[720px] max-w-[94vw] h-[560px] max-h-[90vh] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col">
+      <div className="nexdev-panel-in w-[720px] max-w-[94vw] h-[560px] max-h-[90vh] bg-nx-700 border border-nx-300 rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="h-[52px] px-4 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
-          <span className="text-[14px] font-semibold text-white">{title ?? 'Pick an item'}</span>
-          <span className="text-[12px] text-[#909296]">
+        <div className="h-[52px] px-4 bg-nx-800 border-b border-nx-400 flex items-center gap-3 shrink-0">
+          <span className="text-[15.5px] font-bold text-white">{title ?? 'Pick an item'}</span>
+          <span className="text-[13.5px] text-ink-dim">
             {filtered.length} item{filtered.length === 1 ? '' : 's'}
           </span>
           <div
             onClick={onClose}
-            className="ml-auto grid place-items-center w-8 h-8 rounded-[8px] text-[#909296] hover:text-white hover:bg-[#2c2e33] cursor-pointer"
+            className="ml-auto h-8 px-2.5 inline-flex items-center rounded-[7px] text-[14.5px] font-semibold text-ink-dim hover:text-bad hover:bg-nx-600 cursor-pointer"
           >
-            <Icon name="close" />
+            Close
           </div>
         </div>
 
         {/* Search + category chips */}
-        <div className="px-4 py-2.5 border-b border-[#2c2e33] flex items-center gap-2 shrink-0">
-          <div className="flex-1 h-9 px-3 bg-[#141517] border border-[#373a40] rounded-[8px] flex items-center gap-2">
-            <Icon name="search" className="w-3.5 h-3.5 text-[#5c5f66]" />
-            <input
+        <div className="px-4 py-2.5 border-b border-nx-400 flex items-center gap-2 shrink-0">
+          <div className="flex-1 h-9 px-3 bg-nx-800 border border-nx-300 rounded-[8px] flex items-center gap-2"><input
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search items…"
-              className="flex-1 bg-transparent text-[13px] text-[#c1c2c5]"
+              className="flex-1 bg-transparent text-[14.5px] text-ink"
             />
             {query && (
-              <span onClick={() => setQuery('')} className="cursor-pointer text-[#5c5f66] hover:text-white">
-                <Icon name="close" className="w-3 h-3" />
+              <span
+                onClick={() => setQuery('')}
+                className="text-[13.5px] text-ink-faint hover:text-acc cursor-pointer"
+              >
+                Clear
               </span>
             )}
           </div>
@@ -238,10 +237,10 @@ export default function ItemPicker(props: ItemPickerProps) {
               <div
                 key={c}
                 onClick={() => setCategory(c)}
-                className={`h-8 px-3 inline-flex items-center rounded-[8px] text-[12px] font-medium capitalize cursor-pointer transition-colors ${
+                className={`h-8 px-3 inline-flex items-center rounded-[8px] text-[13.5px] font-semibold capitalize cursor-pointer transition-colors ${
                   category === c
-                    ? 'bg-white text-black'
-                    : 'bg-[#25262b] border border-[#373a40] text-[#909296] hover:text-[#c1c2c5]'
+                    ? 'bg-acc text-acc-ink'
+                    : 'bg-nx-500 border border-nx-300 text-ink-dim hover:text-ink'
                 }`}
               >
                 {c}
@@ -254,10 +253,10 @@ export default function ItemPicker(props: ItemPickerProps) {
           {filtered.length === 0 ? (
             <div className="h-full grid place-items-center text-center">
               <div>
-                <div className="text-[14px] font-semibold text-[#c1c2c5] mb-1">No items match</div>
-                <div className="text-[12px] text-[#909296] max-w-xs">
+                <div className="text-[15.5px] font-bold text-ink mb-1">No items match</div>
+                <div className="text-[13.5px] text-ink-dim max-w-xs">
                   The item list is curated by your server admins — they can add more
-                  via <span className="font-mono text-[#c1c2c5]">/businessadmin</span>.
+                  via <span className="font-mono text-ink">/businessadmin</span>.
                 </div>
               </div>
             </div>
@@ -272,20 +271,18 @@ export default function ItemPicker(props: ItemPickerProps) {
                     onClick={() => cardClicked(it)}
                     className={`rounded-[8px] border p-2.5 cursor-pointer transition-colors select-none ${
                       picked
-                        ? 'border-white/60 bg-[#2c2e33]'
-                        : 'border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-white/25'
+                        ? 'border-acc/70 bg-nx-400'
+                        : 'border-nx-300 bg-nx-500 hover:bg-nx-400 hover:border-acc/35'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <ItemImage name={it.name} size={36} />
                       <div className="flex-1 min-w-0">
-                        <div className="text-[12.5px] font-medium text-[#c1c2c5] truncate">{it.label}</div>
-                        <div className="text-[10px] font-mono text-[#5c5f66] truncate">{it.name}</div>
+                        <div className="text-[14px] font-semibold text-ink truncate">{it.label}</div>
+                        <div className="text-[12px] font-mono text-ink-faint truncate">{it.name}</div>
                       </div>
                       {picked && (
-                        <span className="grid place-items-center w-5 h-5 rounded-full bg-white text-black">
-                          <Icon name="check" className="w-3 h-3" />
-                        </span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-acc shrink-0" />
                       )}
                     </div>
 
@@ -293,21 +290,21 @@ export default function ItemPicker(props: ItemPickerProps) {
                       <div className="mt-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <span
                           onClick={() => bump(it.name, -1)}
-                          className="grid place-items-center w-6 h-6 rounded-[6px] bg-[#141517] border border-[#373a40] text-[#909296] hover:text-white cursor-pointer"
+                          className="grid place-items-center w-6 h-6 rounded-[6px] bg-nx-800 border border-nx-300 text-ink-dim hover:text-white cursor-pointer text-[15.5px] leading-none"
                         >
-                          <Icon name="minus" className="w-3 h-3" />
+                          −
                         </span>
                         <input
                           value={String(qty)}
                           onChange={(e) => setQty(it.name, e.target.value)}
                           inputMode="decimal"
-                          className="w-14 h-6 px-1 text-center tabular-nums bg-[#141517] border border-[#373a40] rounded-[6px] text-[12px] text-[#c1c2c5]"
+                          className="w-14 h-6 px-1 text-center tabular-nums bg-nx-800 border border-nx-300 rounded-[6px] text-[13.5px] text-ink"
                         />
                         <span
                           onClick={() => bump(it.name, 1)}
-                          className="grid place-items-center w-6 h-6 rounded-[6px] bg-[#141517] border border-[#373a40] text-[#909296] hover:text-white cursor-pointer"
+                          className="grid place-items-center w-6 h-6 rounded-[6px] bg-nx-800 border border-nx-300 text-ink-dim hover:text-white cursor-pointer text-[15.5px] leading-none"
                         >
-                          <Icon name="plus" className="w-3 h-3" />
+                          +
                         </span>
                       </div>
                     )}
@@ -320,8 +317,8 @@ export default function ItemPicker(props: ItemPickerProps) {
 
         {/* Footer (quantities mode) */}
         {quantities && (
-          <div className="px-4 py-3 bg-[#141517] border-t border-[#2c2e33] flex items-center gap-3 shrink-0">
-            <span className="text-[12px] text-[#909296]">
+          <div className="px-4 py-3 bg-nx-800 border-t border-nx-400 flex items-center gap-3 shrink-0">
+            <span className="text-[13.5px] text-ink-dim">
               {selectedCount === 0
                 ? 'Click items to add them, then set quantities.'
                 : `${selectedCount} item${selectedCount === 1 ? '' : 's'} selected`}
@@ -336,8 +333,7 @@ export default function ItemPicker(props: ItemPickerProps) {
                 (props as QuantityPickerProps).onConfirm(selection);
                 onClose();
               }}
-            >
-              <Icon name="check" className="w-3.5 h-3.5" /> Confirm
+            >Confirm
             </PrimaryButton>
           </div>
         )}
@@ -372,21 +368,19 @@ export function ItemSelectField({
     <>
       <div
         onClick={() => setOpen(true)}
-        className={`h-9 px-2.5 bg-[#25262b] border border-[#373a40] rounded-[8px] flex items-center gap-2 cursor-pointer hover:border-white/40 transition-colors ${className || 'w-full'}`}
+        className={`h-9 px-2.5 bg-nx-500 border border-nx-300 rounded-[8px] flex items-center gap-2 cursor-pointer hover:border-acc/60 transition-colors ${className || 'w-full'}`}
       >
         {value ? (
           <>
             <ItemImage name={value} size={22} />
-            <span className="flex-1 min-w-0 truncate text-[13px] text-[#c1c2c5]">
+            <span className="flex-1 min-w-0 truncate text-[14.5px] text-ink">
               {current?.label ?? value}
             </span>
-            <span className="text-[10px] font-mono text-[#5c5f66] truncate">{value}</span>
+            <span className="text-[12px] font-mono text-ink-faint truncate">{value}</span>
           </>
         ) : (
-          <span className="flex-1 text-[13px] text-[#5c5f66]">{placeholder}</span>
-        )}
-        <Icon name="chevronDown" className="w-3.5 h-3.5 text-[#5c5f66]" />
-      </div>
+          <span className="flex-1 text-[14.5px] text-ink-faint">{placeholder}</span>
+        )}</div>
       {open && (
         <ItemPicker
           mode="single"
@@ -420,19 +414,19 @@ export function ItemMultiField({
     <>
       <div
         onClick={() => setOpen(true)}
-        className="min-h-[38px] px-2.5 py-1.5 bg-[#25262b] border border-[#373a40] rounded-[8px] flex items-center flex-wrap gap-1.5 cursor-pointer hover:border-white/40 transition-colors"
+        className="min-h-[38px] px-2.5 py-1.5 bg-nx-500 border border-nx-300 rounded-[8px] flex items-center flex-wrap gap-1.5 cursor-pointer hover:border-acc/60 transition-colors"
       >
         {entries.length === 0 ? (
-          <span className="text-[13px] text-[#5c5f66]">Pick ingredients…</span>
+          <span className="text-[14.5px] text-ink-faint">Pick ingredients…</span>
         ) : (
           entries.map(([name, qty]) => (
             <span
               key={name}
-              className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-[6px] bg-[#141517] border border-[#373a40] text-[11.5px] text-[#c1c2c5]"
+              className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-[6px] bg-nx-800 border border-nx-300 text-[13px] text-ink"
             >
               <ItemImage name={name} size={16} />
               {items.find((i) => i.name === name)?.label ?? name}
-              <span className="text-[#909296] tabular-nums">× {qty}</span>
+              <span className="text-ink-dim tabular-nums">× {qty}</span>
             </span>
           ))
         )}

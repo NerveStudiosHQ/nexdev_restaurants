@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchNui } from '../bridge';
-import { Icon, OutlineButton, PrimaryButton, Stepper } from '../controls';
+import { OutlineButton, PrimaryButton, Stepper } from '../controls';
+import { EmptyState, KeyHint, Shell, TextButton } from '../shell';
 import { ItemImage } from './ItemPicker';
 import type { CraftEntry, CraftPayload } from '../types';
 
@@ -47,76 +48,54 @@ export default function CraftPanel({
   }
 
   return (
-    <div
-      className="absolute inset-0 grid place-items-center pointer-events-none"
-      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
+    <Shell
+      visible={visible}
+      kicker="Prep station"
+      title={initial.label}
+      subtitle={`${initial.entries.length} recipe${initial.entries.length === 1 ? '' : 's'} available here`}
+      width={1180}
+      height={800}
+      fit
+      actions={<TextButton label="Refresh" title="Recount ingredients" onClick={refreshCounts} />}
+      onClose={busyIndex === null ? close : undefined}
+      footerHint={
+        <span className="flex items-center flex-wrap">
+          <KeyHint keys="Esc">{busyIndex === null ? 'Leave station' : 'Locked while crafting'}</KeyHint>
+          <span className="text-[13px] text-ink-faint">
+            Ingredient counts read your inventory live — red means you are short.
+          </span>
+        </span>
+      }
     >
-      <div
-        className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[860px] max-w-[94vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col`}
-        style={{ height: 'min(620px, 90vh)' }}
-      >
-        {/* Header */}
-        <div className="h-[56px] px-5 bg-[#141517] border-b border-[#2c2e33] flex items-center gap-3 shrink-0">
-          <Icon name="flask" className="w-[18px] h-[18px] text-white" />
-          <div className="flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-white leading-tight truncate">{initial.label}</div>
-            <div className="text-[11px] text-[#909296] leading-tight">
-              {initial.entries.length} recipe{initial.entries.length === 1 ? '' : 's'}
-            </div>
-          </div>
-          <OutlineButton muted small onClick={refreshCounts}>
-            <Icon name="reset" className="w-3.5 h-3.5" /> Refresh
-          </OutlineButton>
-          <div
-            onClick={close}
-            className={`grid place-items-center w-8 h-8 rounded-[8px] cursor-pointer ${
-              busyIndex !== null
-                ? 'text-[#5c5f66] cursor-not-allowed'
-                : 'text-[#909296] hover:text-white hover:bg-[#2c2e33]'
-            }`}
-          >
-            <Icon name="close" />
-          </div>
+      {initial.entries.length === 0 ? (
+        <EmptyState
+          title="Nothing to craft here yet"
+          hint="Recipes for this station are added from the business console (/managebusiness)."
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {initial.entries.map((entry) => (
+            <CraftCard
+              key={entry.index}
+              entry={entry}
+              counts={counts}
+              busy={busyIndex !== null}
+              isRunning={busyIndex === entry.index}
+              onCraft={async (quantity) => {
+                setBusyIndex(entry.index);
+                const res = await fetchNui<{ ok: boolean; error?: string }>('craftItem', {
+                  index: entry.index,
+                  quantity,
+                });
+                setBusyIndex(null);
+                await refreshCounts();
+                return res ?? { ok: false, error: 'No response' };
+              }}
+            />
+          ))}
         </div>
-
-        {/* Grid */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4">
-          {initial.entries.length === 0 ? (
-            <div className="h-full grid place-items-center text-center">
-              <div>
-                <Icon name="flask" className="w-8 h-8 text-[#373a40] mx-auto mb-3" />
-                <div className="text-[13px] text-[#909296]">Nothing to craft here yet.</div>
-                <div className="text-[12px] text-[#5c5f66]">
-                  Recipes are managed from /managebusiness.
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {initial.entries.map((entry) => (
-                <CraftCard
-                  key={entry.index}
-                  entry={entry}
-                  counts={counts}
-                  busy={busyIndex !== null}
-                  isRunning={busyIndex === entry.index}
-                  onCraft={async (quantity) => {
-                    setBusyIndex(entry.index);
-                    const res = await fetchNui<{ ok: boolean; error?: string }>('craftItem', {
-                      index: entry.index,
-                      quantity,
-                    });
-                    setBusyIndex(null);
-                    await refreshCounts();
-                    return res ?? { ok: false, error: 'No response' };
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      )}
+    </Shell>
   );
 }
 
@@ -185,7 +164,7 @@ function CraftCard({
   }
 
   return (
-    <div className="rounded-[8px] border border-[#373a40] bg-[#25262b] p-3 flex flex-col">
+    <div className="rounded-[8px] border border-nx-300 bg-nx-500 p-3 flex flex-col">
       <div className="flex items-center gap-3">
         {entry.imageUrl ? (
           <img src={entry.imageUrl} className="w-11 h-11 object-contain rounded-[6px]" draggable={false} />
@@ -193,16 +172,16 @@ function CraftCard({
           <ItemImage name={entry.output} size={44} />
         )}
         <div className="flex-1 min-w-0">
-          <div className="text-[13.5px] font-medium text-[#c1c2c5] truncate">{entry.label}</div>
-          <div className="text-[11px] text-[#909296]">
+          <div className="text-[15px] font-semibold text-ink truncate">{entry.label}</div>
+          <div className="text-[13px] text-ink-dim">
             makes {entry.count} · {(entry.duration / 1000).toFixed(1)}s
           </div>
         </div>
         <span
-          className={`h-[20px] px-2 inline-flex items-center rounded-full border text-[11px] font-semibold ${
+          className={`h-[20px] px-2 inline-flex items-center rounded-full border text-[13px] font-bold ${
             maxCraftable > 0
-              ? 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10'
-              : 'text-[#909296] border-[#373a40] bg-[#141517]'
+              ? 'text-ok border-ok/35 bg-ok/12'
+              : 'text-ink-dim border-nx-300 bg-nx-800'
           }`}
         >
           max {maxCraftable}
@@ -216,13 +195,13 @@ function CraftCard({
           const needTotal = ing.tool ? 1 : ing.need * quantity;
           const short = have < needTotal;
           return (
-            <div key={ing.name} className="flex items-center gap-2 text-[12px]">
+            <div key={ing.name} className="flex items-center gap-2 text-[13.5px]">
               <ItemImage name={ing.name} size={18} />
-              <span className={`flex-1 truncate ${short ? 'text-red-400' : 'text-[#c1c2c5]'}`}>
+              <span className={`flex-1 truncate ${short ? 'text-bad' : 'text-ink'}`}>
                 {ing.label}
-                {ing.tool && <span className="text-[#5c5f66]"> (tool)</span>}
+                {ing.tool && <span className="text-ink-faint"> (tool)</span>}
               </span>
-              <span className={`tabular-nums ${short ? 'text-red-400' : 'text-[#909296]'}`}>
+              <span className={`tabular-nums ${short ? 'text-bad' : 'text-ink-dim'}`}>
                 {have}/{ing.tool ? 1 : needTotal}
               </span>
             </div>
@@ -243,9 +222,9 @@ function CraftCard({
             {isRunning ? 'Crafting…' : `Craft${quantity > 1 ? ` ×${quantity}` : ''}`}
           </PrimaryButton>
           {isRunning && (
-            <div className="absolute -bottom-[6px] left-0 right-0 h-[3px] rounded-full bg-[#141517] overflow-hidden">
+            <div className="absolute -bottom-[6px] left-0 right-0 h-[3px] rounded-full bg-nx-800 overflow-hidden">
               <div
-                className="h-full bg-white transition-[width] duration-75"
+                className="h-full bg-acc transition-[width] duration-75"
                 style={{ width: `${Math.round(progress * 100)}%` }}
               />
             </div>
@@ -253,7 +232,7 @@ function CraftCard({
         </div>
       </div>
       {flash && (
-        <div className={`nexdev-fade-in mt-2 text-[11.5px] font-medium ${flash.ok ? 'text-[#909296]' : 'text-red-400'}`}>
+        <div className={`nexdev-fade-in mt-2 text-[13px] font-semibold ${flash.ok ? 'text-ink-dim' : 'text-bad'}`}>
           {flash.text}
         </div>
       )}

@@ -1,8 +1,13 @@
 // ox_lib alertDialog replacement — Lua yields until alertConfirm/alertCancel.
+//
+// Destructive confirmations (delete a station, wipe a recipe) are the common
+// case here, so the sheet leads with a warning glyph and gives the cancel the
+// resting focus. Enter confirms, Escape cancels.
 
 import { useEffect } from 'react';
 import { fetchNui } from '../bridge';
-import { Icon, OutlineButton, PrimaryButton } from '../controls';
+import { OutlineButton, PrimaryButton } from '../controls';
+import { Sheet } from '../shell';
 import type { AlertPayload } from '../types';
 
 export default function AlertDialog({
@@ -14,53 +19,67 @@ export default function AlertDialog({
   visible: boolean;
   onClose: () => void;
 }) {
+  function cancel() {
+    onClose();
+    fetchNui('alertCancel', {});
+  }
+
+  function confirm() {
+    onClose();
+    fetchNui('alertConfirm', {});
+  }
+
   useEffect(() => {
-    function onEscape() {
-      onClose();
-      fetchNui('alertCancel', {});
-    }
-    window.addEventListener('nexdev-alert-cancel', onEscape);
-    return () => window.removeEventListener('nexdev-alert-cancel', onEscape);
+    window.addEventListener('nexdev-alert-cancel', cancel);
+    return () => window.removeEventListener('nexdev-alert-cancel', cancel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose]);
 
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Enter" || !visible) return;
+      e.preventDefault();
+      confirm();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose, visible]);
+
   return (
-    <div
-      className="absolute inset-0 grid place-items-center pointer-events-none"
-      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease-out' }}
+    <Sheet
+      visible={visible}
+      kicker="Confirm"
+      title={payload.header}
+      width={520}
+      onClose={payload.cancel !== false ? cancel : undefined}
+      z="z-40"
+      footer={
+        <>
+          <span className="text-[13px] text-ink-faint">Enter to confirm</span>
+          <div className="ml-auto flex items-center gap-2">
+            {payload.cancel !== false && (
+              <OutlineButton muted small onClick={cancel}>
+                {payload.cancelLabel ?? 'Cancel'}
+              </OutlineButton>
+            )}
+            <PrimaryButton small onClick={confirm}>{payload.confirmLabel ?? 'Confirm'}
+            </PrimaryButton>
+          </div>
+        </>
+      }
     >
-      <div className={`${visible ? 'nexdev-panel-in' : ''} pointer-events-auto w-[400px] max-w-[90vw] bg-[#1a1b1e] border border-[#373a40] rounded-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden`}>
-        <div className="px-5 pt-4 pb-3">
-          <div className="text-[15px] font-semibold text-white">{payload.header}</div>
-          {payload.content ? (
-            <div className={`mt-2 text-[13px] text-[#909296] leading-relaxed whitespace-pre-line ${payload.centered ? 'text-center' : ''}`}>
-              {payload.content}
-            </div>
-          ) : null}
+      {payload.content ? (
+        <div
+          className={`text-[15px] text-ink leading-relaxed whitespace-pre-line ${
+            payload.centered ? 'text-center' : ''
+          }`}
+        >
+          {payload.content}
         </div>
-        <div className="px-4 py-3 bg-[#141517] border-t border-[#2c2e33] flex items-center justify-end gap-2">
-          {payload.cancel !== false && (
-            <OutlineButton
-              muted
-              small
-              onClick={() => {
-                onClose();
-                fetchNui('alertCancel', {});
-              }}
-            >
-              {payload.cancelLabel ?? 'Cancel'}
-            </OutlineButton>
-          )}
-          <PrimaryButton
-            small
-            onClick={() => {
-              onClose();
-              fetchNui('alertConfirm', {});
-            }}
-          >
-            <Icon name="check" className="w-3.5 h-3.5" /> {payload.confirmLabel ?? 'Confirm'}
-          </PrimaryButton>
-        </div>
-      </div>
-    </div>
+      ) : (
+        <div className="text-[15px] text-ink-dim">This action cannot be undone.</div>
+      )}
+    </Sheet>
   );
 }

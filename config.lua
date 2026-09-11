@@ -2,62 +2,48 @@ Config = {}
 
 Config.Businesses = {}
 
-Config.debugPoly = false
+Config.debugPoly = true
 Config.debugConfig = false -- This will tell you if a business is NOT setup correctly.
 
 -- ============================================================================
 -- Custom React UI (replaces the ox_lib context / input / alert dialogs).
--- Notifications are intentionally left alone — they still use lib.notify.
+-- Notifications are intentionally left alone -- they still use lib.notify.
 -- ============================================================================
-Config.UI = {
-    -- Base font for every panel. Inter is bundled — leave as-is unless you
-    -- want to swap in a different system font.
-    font = 'Inter',
 
-    -- "Silver Mono" by default — the nexdev house style ported from
-    -- nexdev_drugcreator: Mantine-dark surfaces, hairline borders and a
-    -- silver/white accent. Every color is a CSS string (hex / rgb / hsl);
-    -- change these and the whole UI re-skins on resource restart. Players
-    -- can still pick their own preset via the F7 settings panel.
-    colors = {
-        primary      = '#ffffff', -- main accent (buttons, glow, highlights)
-        primaryHover = '#e6e6e6', -- accent on hover / focus
-        accent       = '#e9e9ec', -- secondary accent (near-white so filled buttons render flat white)
-        onPrimary    = '#000000', -- label color on filled/accent buttons
-        bg           = '#141517', -- darkest backdrop behind panels
-        surface      = '#1a1b1e', -- panel surface
-        surfaceAlt   = '#25262b', -- elevated rows (hover, selected)
-        border       = '#373a40', -- panel border / divider
-        text         = '#c1c2c5', -- primary text
-        textMuted    = '#909296', -- secondary / description text
-        success      = '#22c55e',
-        warning      = '#f59e0b',
-        danger       = '#ef4444',
-    },
+-- The one styling knob. Buttons, the active nav item, focus rings, chart bars,
+-- counts and every highlight derive from this single colour; the rest of the
+-- interface is flat black with white text and is not configurable.
+--
+-- Hex ('#ffb03a', '#fb3') or an rgb() string. The label colour used on top of
+-- filled accent buttons is picked automatically from this colour's brightness,
+-- so a light or a dark accent both stay readable.
+--
+-- The UI font is bundled with the resource (web/dist/assets/*.woff2) and is not
+-- a config option -- a remote webfont does not load reliably from the nui://
+-- origin, which left the panels rendering in whatever the system sans was.
+Config.Accent = '#ffb03a'
 
-    -- UI preferences keybind. Pops the Settings panel where the player can
-    -- pick a theme preset / custom accent, change UI scale, toggle sound,
-    -- move panels around, etc. Defaults are stored client-side in
-    -- localStorage so each player keeps their own preferences.
-    settingsKey = 'F7',
+-- UI preferences keybind. Pops the panel where a player sets their own console
+-- scale, animations and order-sound. Stored client-side in localStorage, so
+-- each player keeps their own.
+Config.SettingsKey = 'F7'
 
-    -- Left-side order dispatch widget for employees. Listens to the same
-    -- orderCreated / orderUpdated / orderRemoved events as the in-store
-    -- queue menu, so it stays in sync automatically.
-    dispatch = {
-        enabled     = true,
-        -- Keybinds. Names follow FiveM's RegisterKeyMapping format
-        -- (https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/keyboard/).
-        toggleKey   = 'U',     -- toggle dispatch visible/hidden
-        altToggleKey = 'I',    -- second toggle key (mirrors toggleKey)
-        prevKey     = 'LEFT',  -- cycle to previous order
-        nextKey     = 'RIGHT', -- cycle to next order
-        -- Auto-show when a new order arrives, even if hidden. Set false to
-        -- require employees to press U/I manually.
-        autoShowOnNewOrder = true,
-        -- Width of the panel in px.
-        width       = 340,
-    },
+-- Left-side order dispatch widget for employees. Listens to the same
+-- orderCreated / orderUpdated / orderRemoved events as the in-store queue menu,
+-- so it stays in sync automatically.
+Config.Dispatch = {
+    enabled     = true,
+    -- Keybinds. Names follow FiveM's RegisterKeyMapping format
+    -- (https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/keyboard/).
+    toggleKey   = 'U',     -- toggle dispatch visible/hidden
+    altToggleKey = 'I',    -- second toggle key (mirrors toggleKey)
+    prevKey     = 'LEFT',  -- cycle to previous order
+    nextKey     = 'RIGHT', -- cycle to next order
+    -- Auto-show when a new order arrives, even if hidden. Set false to require
+    -- employees to press U/I manually.
+    autoShowOnNewOrder = true,
+    -- Width of the panel in px.
+    width       = 340,
 }
 
 Config.useChairs = true -- disables or enables the build in chair system

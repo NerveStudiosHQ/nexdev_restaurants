@@ -11,7 +11,7 @@
 --   • lib.registerContext / lib.showContext / lib.hideContext
 --   • lib.inputDialog  (yields until the user submits / cancels)
 --   • lib.alertDialog  (yields, returns 'confirm' or 'cancel')
---   • broadcasting Config.UI to the NUI on first load and on every Lua-side
+--   • broadcasting Config.Accent to the NUI on first load and on every
 --     theme refresh.
 -- ============================================================================
 
@@ -83,20 +83,20 @@ function rb_setUiOpen(key, value)
 end
 
 -- --------------------------------------------------------------------------
--- Theme sync — push Config.UI to the React side once the NUI document is
--- ready. We also re-send on every resource start in case Config.UI changed.
+-- Theme sync — push the accent colour to the React side once the NUI document
+-- is ready. The React side derives its hover and label-on-accent shades from
+-- this one value; nothing else about the palette is configurable.
 -- --------------------------------------------------------------------------
 
 local themeSent = false
 
 local function sendTheme()
-    if not Config or not Config.UI then return end
+    if not Config then return end
     SendNUIMessage({
         action = 'setTheme',
         data = {
-            font = Config.UI.font,
-            colors = Config.UI.colors,
-            dispatch = Config.UI.dispatch,
+            accent = Config.Accent,
+            dispatch = Config.Dispatch,
         },
     })
     themeSent = true
@@ -136,6 +136,11 @@ local function sanitizeOptions(options)
             arrow       = o.arrow,
             disabled    = o.disabled,
             metadata    = o.metadata,
+            -- Options without an onSelect are read-only summaries (the "info"
+            -- rows the register / order flows put at the top of a menu). The
+            -- NUI needs to know, or clicking one fires contextSelect, the shim
+            -- closes the menu and nothing re-opens it -- the menu just vanishes.
+            hasAction   = type(o.onSelect) == 'function',
         }
         actions[i] = o.onSelect
     end
@@ -388,7 +393,7 @@ end)
 
 -- --------------------------------------------------------------------------
 -- Settings panel — opened via a keybind (default F7, configurable via
--- Config.UI.settingsKey). The React side owns the preset / accent / scale /
+-- Config.SettingsKey). The React side owns the scale /
 -- position / sound / animation knobs and persists them in localStorage.
 -- --------------------------------------------------------------------------
 
@@ -429,7 +434,7 @@ RegisterCommand('nexdev_restaurants_settings', function()
 end, false)
 
 CreateThread(function()
-    local key = Config and Config.UI and Config.UI.settingsKey or 'F7'
+    local key = Config and Config.SettingsKey or 'F7'
     RegisterKeyMapping('nexdev_restaurants_settings',
         'Open NEXDEV Businesses UI preferences', 'KEYBOARD', key)
 end)

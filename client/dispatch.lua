@@ -8,7 +8,7 @@
 --   • LEFT / RIGHT → cycle through orders when the panel is visible
 --
 -- All four keys go through RegisterKeyMapping so the player can rebind them
--- in FiveM's settings menu. Defaults come from Config.UI.dispatch.
+-- in FiveM's settings menu. Defaults come from Config.Dispatch.
 --
 -- Visibility rules:
 --   • Player must be inside this business (`inside == business`)
@@ -17,11 +17,11 @@
 --     local cache. Walking back in re-fetches via the existing flow.
 -- ============================================================================
 
-if not Config or not Config.UI or not Config.UI.dispatch or Config.UI.dispatch.enabled == false then
+if not Config or not Config.Dispatch or Config.Dispatch.enabled == false then
     return
 end
 
-local DISPATCH = Config.UI.dispatch
+local DISPATCH = Config.Dispatch
 
 -- Local mirror of live orders, scoped per-business. Each entry is the order
 -- payload the server hands us via orderCreated. The keys are order ids so
@@ -182,7 +182,7 @@ end)
 -- Keybinds
 --
 -- All four are wired via RegisterKeyMapping so the player can rebind them in
--- FiveM's "Key Bindings → FiveM" menu. The defaults come from Config.UI.
+-- FiveM's "Key Bindings → FiveM" menu. The defaults come from Config.Dispatch.
 -- Prev / next are no-ops while the panel is hidden so binding arrows doesn't
 -- swallow input the player needs elsewhere.
 -- --------------------------------------------------------------------------
