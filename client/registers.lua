@@ -1,3 +1,9 @@
+-- This file calls locale() at file scope, so it has to load the locale table
+-- itself rather than relying on an earlier script having done it. ox_lib only
+-- defines the `locale` global once lib.locale() has run, so without this any
+-- load-order change (or an earlier script erroring out) makes line 1 crash.
+lib.locale()
+
 local menuTypes = {
     {
         label = locale('main'),
